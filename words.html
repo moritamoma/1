@@ -59,7 +59,9 @@ button:focus-visible{outline:3px solid var(--red);outline-offset:2px}
 .bar{position:fixed;top:0;left:0;right:0;z-index:5;display:flex;justify-content:space-between;align-items:center;gap:8px;padding:12px max(4vw,12px);pointer-events:none}
 .bar>*{pointer-events:auto}.bl{display:flex;gap:6px}
 .pill{background:var(--card);color:var(--ink);border-radius:99px;padding:8px 13px;font:700 15px Rubik,sans-serif;box-shadow:0 2px 8px rgba(0,0,0,.12);border:0;min-height:40px;cursor:pointer;white-space:nowrap}
-.pill.done{background:var(--okbg);color:var(--ok)}
+.pill.done{background:var(--okbg);color:var(--ok)}.pill.on{background:var(--ink);color:var(--bg)}.pill[hidden]{display:none}
+.star{position:absolute;top:64px;right:max(4vw,12px);z-index:4;border:0;background:var(--card);border-radius:99px;width:46px;height:46px;font-size:24px;line-height:1;cursor:pointer;box-shadow:0 2px 8px rgba(0,0,0,.12);color:var(--ink)}
+.wi{grid-template-columns:2em minmax(0,1fr) auto auto!important}.wi.h{border-color:var(--red)}
 .mbar{position:fixed;top:0;left:0;right:0;height:4px;z-index:6}.mbar i{display:block;height:100%;width:0;background:var(--ok);transition:width .4s}
 #toast{position:fixed;left:12px;right:12px;bottom:16px;z-index:20;background:var(--card);color:var(--ink);border-radius:16px;padding:14px 16px;box-shadow:0 8px 30px rgba(0,0,0,.25);font-size:15px;line-height:1.45;display:none;max-width:560px;margin:0 auto}#toast.on{display:block}
 .small{font-size:14px;color:var(--mute)}
@@ -87,16 +89,18 @@ h1{font-size:clamp(28px,6vw,40px);line-height:1.05;font-weight:800}
 .wi .s{border:0;background:none;font-size:20px;min-width:44px;min-height:44px;cursor:pointer;color:var(--ink)}
 .wi .ck{color:var(--ok);font-weight:800}
 @media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
-@media(max-width:380px){.pill{padding:7px 10px;font-size:14px}}
+@media(max-width:420px){.pill{padding:7px 10px;font-size:14px}.bl{gap:5px}}@media(max-width:360px){.pill{padding:6px 8px;font-size:13px}}
 </style>
 </head>
 <body>
-<div class="bar" id="fbar"><div class="bl"><span class="pill" id="fscore">🔥 0</span><span class="pill" id="fmast">📚 0</span><button class="pill" id="snd" aria-label="Автоозвучка">🔇</button></div><button class="pill" id="toList">Список</button></div>
+<div class="bar" id="fbar"><div class="bl"><span class="pill" id="fscore" hidden>🔥 0</span><span class="pill" id="fmast">📚 0</span><button class="pill" id="fhard" aria-label="Трудные слова">🧠 0</button><button class="pill" id="ffav" aria-label="Избранное">⭐ 0</button><button class="pill" id="snd" aria-label="Автоозвучка">🔇</button></div><button class="pill" id="toList" aria-label="Список">☰</button></div>
 <div class="mbar"><i id="mbar"></i></div>
 <div id="feed" tabindex="-1"></div>
 <div class="wrap">
   <div class="top"><h1>Все слова</h1><button class="btn" id="toFeed">← В ленту</button></div>
-  <p class="small" style="margin:0">Слово считается выученным, когда ты 2 раза подряд ответил на него верно. Выбери тему, чтобы учить в ленте только её.</p>
+  <p class="small" style="margin:0">Новые слова идут порциями по 12. Слово выучено после 2 верных ответов. Если ошибся в слове 2 раза, оно уходит в «🧠 Трудные», и выйти оттуда можно только после 5 верных ответов. ☆ добавляет слово в избранное.</p>
+  <div class="topics" id="modes"></div>
+  <p class="small" style="margin:0">Тема для обучения по порциям:</p>
   <div class="topics" id="topics"></div>
   <div id="groups"></div>
   <p class="small" style="margin-top:24px">Прогресс сохраняется в этом браузере. <button class="btn ghost" id="reset" style="min-height:36px;padding:6px 12px;font-size:13px">Сбросить прогресс</button></p>
@@ -292,47 +296,84 @@ const deHTML=w=>{const a=ART(w);return a?`<span class="art ${a.a}">${a.a}</span>
 const speakText=w=>w.de.replace(/\s*…\s*/g," ").replace(/ \/ /g,", ").replace(/\s+\?/,"?").trim();
 
 // state
-let S={ok:0,n:0,streak:0,best:0,m:{},seen:[],topic:"all",snd:false,done:{}};
+let S={ok:0,n:0,streak:0,best:0,m:{},seen:[],topic:"all",snd:false,done:{},mode:"learn",err:{},hard:{},fav:{},batch:null,bn:0};
 try{const s=JSON.parse(localStorage.getItem("wort-v1"));if(s)S={...S,...s}}catch(e){}
+for(const k of ["m","err","hard","fav","done"])if(!S[k]||typeof S[k]!=="object")S[k]={};
+if(!Array.isArray(S.seen))S.seen=[];
+if(!["learn","hard","fav"].includes(S.mode))S.mode="learn";
 const save=()=>{try{localStorage.setItem("wort-v1",JSON.stringify(S))}catch(e){}};
-const MASTER=2;
-const isM=w=>(S.m[w.id]||0)>=MASTER;
-const pool=()=>S.topic==="all"?W:W.filter(w=>w.c===S.topic);
+const MASTER=2,HARD=5,BATCH=12;
+const isH=w=>Object.prototype.hasOwnProperty.call(S.hard,w.id);
+const isM=w=>(S.m[w.id]||0)>=MASTER&&!isH(w);
+const byTopic=()=>S.topic==="all"?W:W.filter(w=>w.c===S.topic);
+const hardW=()=>W.filter(isH),favW=()=>W.filter(w=>S.fav[w.id]);
+const pool=()=>S.mode==="hard"?hardW():S.mode==="fav"?favW():byTopic();
 
 // порядок новых слов: по кругу из всех тем, чтобы было разнообразно
 const ORDER=(()=>{const g=CATS.map(c=>W.filter(w=>w.c===c[0])),out=[];let k=0;while(out.length<W.length){g.forEach(a=>{if(a[k])out.push(a[k])});k++}return out})();
+
+// порции по 12 слов: сначала недоученные, потом новые
+const batchW=()=>(S.batch||[]).map(id=>W.find(w=>w.id===id)).filter(Boolean);
+const batchDone=()=>batchW().every(w=>isM(w)||isH(w));
+function newBatch(){const P=byTopic(),left=ORDER.filter(w=>P.includes(w)&&S.seen.includes(w.id)&&!isM(w)&&!isH(w)),fresh=ORDER.filter(w=>P.includes(w)&&!S.seen.includes(w.id));
+  S.batch=[...left,...fresh].slice(0,BATCH).map(w=>w.id);if(S.batch.length)S.bn=(S.bn||0)+1;save()}
 
 let fN=0,col=0,retry=[],lastId=null;
 function quizFor(w){const a=ART(w);const r=Math.random();
   if(a&&!a.pl&&r<.4)return {k:"art",w};
   return {k:r<.7?"tr":"back",w};}
+const notLast=a=>{const b=a.filter(w=>w.id!==lastId);return b.length?b:a};
 function nextCard(){
   fN++;
-  const r=retry.findIndex(x=>x.due<=fN&&x.c.w.id!==lastId);if(r>=0)return retry.splice(r,1)[0].c;
-  const P=pool(),fresh=ORDER.filter(w=>P.includes(w)&&!S.seen.includes(w.id)),unm=P.filter(w=>S.seen.includes(w.id)&&!isM(w)&&!retry.some(x=>x.c.w.id===w.id));
+  const P=pool();
+  const r=retry.findIndex(x=>x.due<=fN&&x.c.w.id!==lastId&&P.some(w=>w.id===x.c.w.id));if(r>=0)return retry.splice(r,1)[0].c;
+  if(S.mode==="hard"){return P.length?quizFor(pick(notLast(P))):{k:"empty",t:"hard"}}
+  if(S.mode==="fav"){if(!P.length)return {k:"empty",t:"fav"};
+    const un=P.filter(w=>!S.seen.includes(w.id));if(un.length){S.seen.push(un[0].id);save();return {k:"learn",w:un[0]}}
+    const nm=P.filter(w=>!isM(w));return quizFor(pick(notLast(nm.length&&Math.random()<.7?nm:P)))}
+  const H=hardW();if(H.length&&fN%4===0)return quizFor(pick(notLast(H)));
+  let B=batchW();
+  if(!B.length||batchDone()){
+    const prev=B.length;newBatch();B=batchW();
+    if(!B.length){
+      if(P.every(isM)&&!S.done[S.topic]){S.done[S.topic]=1;save();return {k:"done"}}
+      const nm=P.filter(w=>!isM(w)&&!isH(w));return quizFor(pick(notLast(nm.length?nm:H.length?H:P)));
+    }
+    if(prev)return {k:"batch",n:S.bn-1,cnt:prev};
+  }
+  const fresh=B.filter(w=>!S.seen.includes(w.id)),unm=B.filter(w=>S.seen.includes(w.id)&&!isM(w)&&!isH(w)&&!retry.some(x=>x.c.w.id===w.id));
   if(fresh.length&&(unm.length<4||fN%3===1)){const w=fresh[0];S.seen.push(w.id);save();retry.push({due:fN+3,c:quizFor(w)});return {k:"learn",w}}
-  if(unm.length){const c=unm.filter(w=>w.id!==lastId);return quizFor(pick(c.length?c:unm))}
-  if(!fresh.length&&P.every(isM)&&!S.done[S.topic]){S.done[S.topic]=1;save();return {k:"done"}}
-  return quizFor(pick(P));
+  if(unm.length)return quizFor(pick(notLast(unm)));
+  const any=B.filter(w=>!isM(w)&&!isH(w));if(any.length)return quizFor(pick(notLast(any)));
+  if(H.length)return quizFor(pick(notLast(H)));
+  return quizFor(pick(notLast(B)));
 }
 const NOPT=w=>w.c==="q"?6:4;
 function opts3(w,field){const same=W.filter(x=>x.c===w.c&&x[field]!==w[field]);return shuf([w,...shuf(same).filter((x,i,a)=>a.findIndex(y=>y[field]===x[field])===i).slice(0,NOPT(w)-1)])}
+const hTag=w=>isH(w)?` · 🧠 ${S.hard[w.id]}/${HARD}`:"";
 function cardHTML(c){
   if(c.k==="done"){const n=pool().length;return `<div class="fi party"><div class="emo">🎉</div><div class="word">Всё выучено!</div><div class="ru">${S.topic==="all"?"Все":esc(CN[S.topic])+":"} ${n} слов, каждое угадано верно минимум 2 раза.</div><div class="note">Дальше лента продолжится как повторение. Листай, чтобы закрепить.</div></div>`}
+  if(c.k==="batch")return `<div class="fi party"><div class="emo">🏆</div><div class="word">Порция ${c.n} готова!</div><div class="ru">${c.cnt} слов пройдено. Листай: дальше следующая порция.</div><div class="note">Выучено всего: <b>${byTopic().filter(isM).length} из ${byTopic().length}</b>. Трудных слов: <b>${hardW().length}</b>${hardW().length?", они будут попадаться между новыми.":"."}</div></div>`;
+  if(c.k==="empty")return c.t==="hard"?`<div class="fi party"><div class="emo">🧠</div><div class="word">Трудных слов нет</div><div class="note">Сюда попадает слово, если ошибся в нём 2 раза. Чтобы оно вышло отсюда, нужно ответить верно ${HARD} раз.</div><div class="lbtns"><button class="know" data-mode="learn">📚 Учить дальше</button></div></div>`
+    :`<div class="fi"><div class="emo">⭐</div><div class="word">Избранное пустое</div><div class="note">Нажми ☆ в углу любой карточки или в «Списке», и слово попадёт сюда.</div><div class="lbtns"><button class="know" data-mode="learn">📚 Учить дальше</button></div></div>`;
   const w=c.w,a=ART(w);
-  if(c.k==="learn"){const o=opts3(w,"ru");return `<div class="fi"><span class="tag">новое слово · ${esc(CN[w.c].split(" ·")[0].toLowerCase())} · угадай</span><div class="emo">🤔</div><div class="word">${deHTML(w)}</div><div class="lbtns"><button class="say" aria-label="Послушать">🔊</button></div><div class="fopts g2">${o.map(x=>`<button class="fopt" data-a="${x===w?1:0}">${esc(x.ru)}</button>`).join("")}</div><div class="fexp"></div></div>${fN<=1?'<div class="swipe">выбери ответ, потом листай вверх ↑</div>':""}`}
-  if(c.k==="tr"){const o=opts3(w,"ru");return `<div class="fi"><span class="tag">что это значит?</span><div class="q">${deHTML(w)}</div><div class="lbtns"><button class="say" aria-label="Послушать">🔊</button></div><div class="fopts g2">${o.map(x=>`<button class="fopt" data-a="${x===w?1:0}">${esc(x.ru)}</button>`).join("")}</div><div class="fexp"></div></div>`}
-  if(c.k==="back"){const o=opts3(w,"de");return `<div class="fi"><span class="tag">как по-немецки?</span><div class="emo">${w.e}</div><div class="q">${esc(w.ru)}</div><div class="fopts g2">${o.map(x=>`<button class="fopt" data-a="${x===w?1:0}">${esc(x.de)}</button>`).join("")}</div><div class="fexp"></div><div class="lbtns"><button class="say" aria-label="Послушать" hidden>🔊</button></div></div>`}
-  if(c.k==="art")return `<div class="fi"><span class="tag">какой артикль?</span><div class="emo">${w.e}</div><div class="q">___ ${esc(a.w)}</div><div class="qs">${esc(w.ru)}</div><div class="fopts row3">${["der","die","das"].map(x=>`<button class="fopt ${x}" data-a="${x===a.a?1:0}">${x}</button>`).join("")}</div><div class="fexp"></div><div class="lbtns"><button class="say" aria-label="Послушать" hidden>🔊</button></div></div>`;
+  if(c.k==="learn"){const o=opts3(w,"ru");return `<div class="fi"><span class="tag">новое слово${S.mode==="learn"&&S.bn?" · порция "+S.bn:""} · угадай</span><div class="emo">🤔</div><div class="word">${deHTML(w)}</div><div class="lbtns"><button class="say" aria-label="Послушать">🔊</button></div><div class="fopts g2">${o.map(x=>`<button class="fopt" data-a="${x===w?1:0}">${esc(x.ru)}</button>`).join("")}</div><div class="fexp"></div></div>${fN<=1?'<div class="swipe">выбери ответ, потом листай вверх ↑</div>':""}`}
+  if(c.k==="tr"){const o=opts3(w,"ru");return `<div class="fi"><span class="tag">что это значит?${hTag(w)}</span><div class="q">${deHTML(w)}</div><div class="lbtns"><button class="say" aria-label="Послушать">🔊</button></div><div class="fopts g2">${o.map(x=>`<button class="fopt" data-a="${x===w?1:0}">${esc(x.ru)}</button>`).join("")}</div><div class="fexp"></div></div>`}
+  if(c.k==="back"){const o=opts3(w,"de");return `<div class="fi"><span class="tag">как по-немецки?${hTag(w)}</span><div class="emo">${w.e}</div><div class="q">${esc(w.ru)}</div><div class="fopts g2">${o.map(x=>`<button class="fopt" data-a="${x===w?1:0}">${esc(x.de)}</button>`).join("")}</div><div class="fexp"></div><div class="lbtns"><button class="say" aria-label="Послушать" hidden>🔊</button></div></div>`}
+  if(c.k==="art")return `<div class="fi"><span class="tag">какой артикль?${hTag(w)}</span><div class="emo">${w.e}</div><div class="q">___ ${esc(a.w)}</div><div class="qs">${esc(w.ru)}</div><div class="fopts row3">${["der","die","das"].map(x=>`<button class="fopt ${x}" data-a="${x===a.a?1:0}">${x}</button>`).join("")}</div><div class="fexp"></div><div class="lbtns"><button class="say" aria-label="Послушать" hidden>🔊</button></div></div>`;
 }
 const feed=$("#feed");
-function addCards(n){for(let j=0;j<n;j++){const c=nextCard();if(c.w)lastId=c.w.id;const el=document.createElement("section");el.className="fc c"+(col++%5);el.innerHTML=cardHTML(c);el._c=c;el._say=c.w?speakText(c.w):"Super! Du hast alles gelernt!";feed.appendChild(el);bindCard(el);io.observe(el)}}
+const starTxt=id=>S.fav[id]?"⭐":"☆";
+function addCards(n){for(let j=0;j<n;j++){const c=nextCard();if(c.w)lastId=c.w.id;const el=document.createElement("section");el.className="fc c"+(col++%5);el.innerHTML=cardHTML(c)+(c.w?`<button class="star" data-id="${esc(c.w.id)}" aria-label="В избранное">${starTxt(c.w.id)}</button>`:"");el._c=c;el._say=c.w?speakText(c.w):c.k==="done"||c.k==="batch"?"Super!":"";feed.appendChild(el);bindCard(el);io.observe(el)}}
 const io=new IntersectionObserver(es=>es.forEach(e=>{if(!e.isIntersecting||(e.intersectionRatio<.6&&e.intersectionRect.height<feed.clientHeight*.55))return;const el=e.target;
   if(!el._played){el._played=1;el.classList.add("live");const b=el.querySelector(".say");if(S.snd&&b&&!b.hidden)setTimeout(()=>say(el._say),250)}
   if([...feed.children].indexOf(el)>feed.children.length-4)addCards(6)}),{root:feed,threshold:[0,.2,.4,.6,.8]});
+function toggleFav(id){if(S.fav[id])delete S.fav[id];else S.fav[id]=1;save();document.querySelectorAll(".star").forEach(s=>{if(s.dataset.id===id)s.textContent=starTxt(id)});bar()}
 function bindCard(el){
   el.addEventListener("click",e=>{
     if(e.target.closest(".say")){say(el._say,true);return}
+    const st=e.target.closest(".star");if(st){toggleFav(st.dataset.id);return}
+    const md=e.target.closest("[data-mode]");if(md){setMode(md.dataset.mode);return}
     const c=el._c;
     const b=e.target.closest(".fopt");
     if(!b)return;
@@ -343,18 +384,32 @@ function bindCard(el){
   });
 }
 function finish(el,ok){
-  el._done=1;const c=el._c,w=c.w;
-  S.n++;if(ok){S.ok++;S.streak++;S.best=Math.max(S.best,S.streak);S.m[w.id]=(S.m[w.id]||0)+1}else{S.streak=0;S.m[w.id]=0;retry.push({due:fN+4,c:quizFor(w)})}
+  el._done=1;const c=el._c,w=c.w,wasH=isH(w);let msg="";
+  S.n++;
+  if(ok){S.ok++;S.streak++;S.best=Math.max(S.best,S.streak);
+    if(wasH){S.hard[w.id]++;if(S.hard[w.id]>=HARD){delete S.hard[w.id];S.err[w.id]=0;S.m[w.id]=MASTER;msg='<br><b style="color:var(--ok)">🎉 Вышло из трудных! Слово выучено.</b>'}else msg=`<br>🧠 Трудное слово: <b>${S.hard[w.id]} из ${HARD}</b> верных`}
+    else S.m[w.id]=(S.m[w.id]||0)+1;
+  }else{S.streak=0;S.m[w.id]=0;
+    if(wasH){S.hard[w.id]=Math.max(0,S.hard[w.id]-1);msg=`<br>🧠 Трудное слово: <b>${S.hard[w.id]} из ${HARD}</b> (ошибка отнимает 1)`}
+    else{S.err[w.id]=(S.err[w.id]||0)+1;
+      if(S.err[w.id]>=2){S.hard[w.id]=0;msg=`<br>🧠 <b>Вторая ошибка: слово ушло в «Трудные».</b> Чтобы оно вышло, ответь верно ${HARD} раз.`}
+      else msg="<br>Ещё одна ошибка в этом слове, и оно уйдёт в «Трудные»."}
+    retry.push({due:fN+4,c:quizFor(w)})}
   save();bar();
   const sb=el.querySelector(".say");if(sb){sb.hidden=false;if(S.snd)say(el._say,true)}
   if(c.k==="learn"){const em=el.querySelector(".emo");em.textContent=w.e;em.style.animation="none";void em.offsetWidth;em.style.animation="pop .5s both"}
   const head=c.k==="tr"||c.k==="learn"?`<b>${deHTML(w)}</b> = ${esc(w.ru)}`:`${w.e} <b>${deHTML(w)}</b> = ${esc(w.ru)}`;
-  el.querySelector(".fexp").innerHTML=`<div class="note">${ok?"Да! ":"Запомни: "}${head}<br>${w.n}${c.k==="learn"&&sepInfo(w)?"<br>"+sepInfo(w):""}${isM(w)?'<br><b style="color:var(--ok)">✓ Выучено!</b>':""}</div>`;
+  el.querySelector(".fexp").innerHTML=`<div class="note">${ok?"Да! ":"Запомни: "}${head}<br>${w.n}${c.k==="learn"&&sepInfo(w)?"<br>"+sepInfo(w):""}${!wasH&&ok&&isM(w)?'<br><b style="color:var(--ok)">✓ Выучено!</b>':""}${msg}</div>`;
   if(ok&&c.k!=="learn")setTimeout(()=>{const n=el.nextElementSibling;if(n)n.scrollIntoView({behavior:"smooth"})},S.snd?2600:1800);
 }
-function bar(){const P=pool(),n=P.filter(isM).length;
-  $("#fscore").textContent=`🔥 ${S.streak}`;$("#fmast").textContent=`📚 ${n}/${P.length}`;$("#fmast").classList.toggle("done",n>=P.length);
-  $("#mbar").style.width=P.reduce((s,w)=>s+Math.min(MASTER,S.m[w.id]||0),0)/(P.length*MASTER)*100+"%";$("#snd").textContent=S.snd?"🔊":"🔇"}
+function bar(){const T=byTopic(),n=T.filter(isM).length,nh=hardW().length,nf=favW().length;
+  $("#fscore").textContent=`🔥 ${S.streak}`;
+  const fm=$("#fmast");fm.textContent=S.mode==="hard"?`🧠 осталось ${nh}`:S.mode==="fav"?`⭐ ${favW().filter(isM).length}/${nf}`:`📚 ${n}/${T.length}`;fm.classList.toggle("done",S.mode==="learn"&&n>=T.length);
+  const ph=$("#fhard");ph.textContent=`🧠 ${nh}`;ph.classList.toggle("on",S.mode==="hard");
+  const pf=$("#ffav");pf.textContent=`⭐ ${nf}`;pf.classList.toggle("on",S.mode==="fav");
+  const B=S.mode==="learn"?batchW():[];
+  $("#mbar").style.width=B.length?B.reduce((s,w)=>s+(isM(w)||isH(w)?MASTER:Math.min(MASTER,S.m[w.id]||0)),0)/(B.length*MASTER)*100+"%":"0";
+  $("#snd").textContent=S.snd?"🔊":"🔇"}
 
 // ===== озвучка =====
 const WS="speechSynthesis" in window&&"SpeechSynthesisUtterance" in window;
@@ -386,16 +441,27 @@ function say(t,fromTap){
 
 // ===== список =====
 function renderList(){
-  $("#topics").innerHTML=[["all","Все темы"],...CATS.map(c=>[c[0],c[1].split(" ·")[0]])].map(([k,l])=>`<button class="topic" data-k="${k}" aria-pressed="${S.topic===k}">${esc(l)}</button>`).join("");
-  $("#groups").innerHTML=CATS.map(([c,name])=>{const ws=W.filter(w=>w.c===c),n=ws.filter(isM).length;
-    return `<section class="grp"><h2>${esc(name)}<span>${n} / ${ws.length}</span></h2><div class="prog"><i style="width:${n/ws.length*100}%"></i></div><div class="wl">${ws.map(w=>`<div class="wi${isM(w)?" m":""}"><span class="e">${w.e}</span><div><b>${deHTML(w)}</b><small>${esc(w.ru)}</small></div>${isM(w)?'<span class="ck">✓</span>':`<button class="s" data-id="${esc(w.id)}" aria-label="Послушать">🔊</button>`}</div>`).join("")}</div></section>`}).join("");
+  const nh=hardW().length,nf=favW().length;
+  $("#modes").innerHTML=[["learn","📚 Учить по порциям"],["hard",`🧠 Трудные (${nh})`],["fav",`⭐ Избранное (${nf})`]].map(([k,l])=>`<button class="topic" data-mode="${k}" aria-pressed="${S.mode===k}">${esc(l)}</button>`).join("");
+  $("#topics").innerHTML=[["all","Все темы"],...CATS.map(c=>[c[0],c[1].split(" ·")[0]])].map(([k,l])=>`<button class="topic" data-k="${k}" aria-pressed="${S.mode==="learn"&&S.topic===k}">${esc(l)}</button>`).join("");
+  const row=w=>`<div class="wi${isM(w)?" m":""}${isH(w)?" h":""}"><span class="e">${w.e}</span><div><b>${deHTML(w)}</b><small>${esc(w.ru)}${isH(w)?` · 🧠 ${S.hard[w.id]}/${HARD}`:""}</small></div><button class="s st" data-id="${esc(w.id)}" aria-label="Избранное">${starTxt(w.id)}</button>${isM(w)?'<span class="ck">✓</span>':`<button class="s" data-say="${esc(w.id)}" aria-label="Послушать">🔊</button>`}</div>`;
+  const hs=hardW(),fs=favW();
+  $("#groups").innerHTML=(hs.length?`<section class="grp"><h2>🧠 Трудные<span>нужно ${HARD} верных ответов</span></h2><div class="wl">${hs.map(row).join("")}</div></section>`:"")+
+    (fs.length?`<section class="grp"><h2>⭐ Избранное<span>${fs.filter(isM).length} / ${fs.length}</span></h2><div class="wl">${fs.map(row).join("")}</div></section>`:"")+
+    CATS.map(([c,name])=>{const ws=W.filter(w=>w.c===c),n=ws.filter(isM).length;
+    return `<section class="grp"><h2>${esc(name)}<span>${n} / ${ws.length}</span></h2><div class="prog"><i style="width:${n/ws.length*100}%"></i></div><div class="wl">${ws.map(row).join("")}</div></section>`}).join("");
 }
-$("#groups").addEventListener("click",e=>{const b=e.target.closest(".s");if(!b)return;const w=W.find(x=>x.id===b.dataset.id);if(w)say(speakText(w),true)});
-$("#topics").addEventListener("click",e=>{const b=e.target.closest(".topic");if(!b)return;S.topic=b.dataset.k;save();renderList();restart();document.body.classList.remove("list");feed.focus()});
-function restart(){feed.innerHTML="";retry=[];fN=0;bar();addCards(8);feed.scrollTop=0}
+$("#groups").addEventListener("click",e=>{const st=e.target.closest(".st");if(st){toggleFav(st.dataset.id);renderList();return}
+  const b=e.target.closest("[data-say]");if(!b)return;const w=W.find(x=>x.id===b.dataset.say);if(w)say(speakText(w),true)});
+function setMode(m){S.mode=m;save();restart();document.body.classList.remove("list");feed.focus()}
+$("#modes").addEventListener("click",e=>{const b=e.target.closest("[data-mode]");if(b)setMode(b.dataset.mode)});
+$("#topics").addEventListener("click",e=>{const b=e.target.closest(".topic");if(!b)return;if(S.topic!==b.dataset.k){S.topic=b.dataset.k;S.batch=[]}setMode("learn")});
+function restart(){feed.innerHTML="";retry=[];fN=0;lastId=null;bar();addCards(8);feed.scrollTop=0}
 $("#toList").onclick=()=>{renderList();document.body.classList.add("list");window.scrollTo(0,0)};
 $("#toFeed").onclick=()=>{document.body.classList.remove("list");feed.focus()};
-$("#reset").onclick=e=>{const b=e.target;if(b.dataset.c){S={ok:0,n:0,streak:0,best:0,m:{},seen:[],topic:"all",snd:S.snd,done:{}};save();renderList();restart();b.textContent="Сбросить прогресс";delete b.dataset.c}else{b.dataset.c=1;b.textContent="Точно сбросить?"}};
+$("#fhard").onclick=()=>setMode(S.mode==="hard"?"learn":"hard");
+$("#ffav").onclick=()=>setMode(S.mode==="fav"?"learn":"fav");
+$("#reset").onclick=e=>{const b=e.target;if(b.dataset.c){S={ok:0,n:0,streak:0,best:0,m:{},seen:[],topic:"all",snd:S.snd,done:{},mode:"learn",err:{},hard:{},fav:S.fav,batch:null,bn:0};save();renderList();restart();b.textContent="Сбросить прогресс";delete b.dataset.c}else{b.dataset.c=1;b.textContent="Точно сбросить? (избранное останется)"}};
 $("#snd").onclick=()=>{S.snd=!S.snd;save();bar();if(S.snd)say("Los geht's!",true)};
 const goNext=d=>feed.scrollBy({top:d*feed.clientHeight,behavior:"smooth"});
 document.addEventListener("keydown",e=>{if(document.body.classList.contains("list"))return;if(e.key==="ArrowDown"||e.key==="PageDown"){e.preventDefault();goNext(1)}if(e.key==="ArrowUp"||e.key==="PageUp"){e.preventDefault();goNext(-1)}});

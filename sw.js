@@ -1,8 +1,8 @@
 // Кэш для работы без интернета. При изменении файлов увеличь номер версии.
-const V = "deutsch-v1";
+const V = "deutsch-v2";
 const FILES = ["./", "index.html", "prefixes.html", "words.html", "app.js", "manifest.json", "icon-192.png", "icon-512.png"];
 self.addEventListener("install", e => {
-  e.waitUntil(caches.open(V).then(c => c.addAll(FILES)).then(() => self.skipWaiting()));
+  e.waitUntil(caches.open(V).then(c => c.addAll(FILES.map(f => new Request(f, {cache: "reload"})))).then(() => self.skipWaiting()));
 });
 self.addEventListener("activate", e => {
   e.waitUntil(caches.keys().then(ks => Promise.all(ks.filter(k => k !== V).map(k => caches.delete(k)))).then(() => self.clients.claim()));
@@ -10,9 +10,15 @@ self.addEventListener("activate", e => {
 self.addEventListener("fetch", e => {
   const req = e.request;
   if (req.method !== "GET") return;
-  // Сначала отдаём из кэша (быстро и без сети), параллельно обновляем кэш из сети.
+  const same = new URL(req.url).origin === location.origin;
   e.respondWith(caches.open(V).then(async c => {
     const hit = await c.match(req, {ignoreSearch: true});
+    if (same) {
+      // Свои файлы: сначала сеть (чтобы обновления приходили сразу), без сети из кэша.
+      try { const r = await fetch(req, {cache: "no-cache"}); if (r && r.ok) c.put(req, r.clone()); return r; }
+      catch (err) { return hit || Response.error(); }
+    }
+    // Шрифты и прочее чужое: из кэша, а в фоне обновляем.
     const net = fetch(req).then(r => { if (r && (r.ok || r.type === "opaque")) c.put(req, r.clone()); return r; }).catch(() => hit);
     return hit || net;
   }));

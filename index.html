@@ -51,10 +51,10 @@ ol{padding-left:20px;margin:6px 0}li{margin:4px 0}
 {
 const KEYS=["praefix-v1","wort-v1"];
 const get=k=>{try{return JSON.parse(localStorage.getItem(k))||null}catch(e){return null}};
-const cnt=s=>s&&s.m?Object.values(s.m).filter(v=>v>=2).length:0;
+const cnt=s=>s&&s.m?Object.keys(s.m).filter(k=>s.m[k]>=2&&!(s.hard&&k in s.hard)).length:0;
 const p=get("praefix-v1"),w=get("wort-v1");
 document.getElementById("pp").textContent=p?`выучено ${cnt(p)} · верных ответов ${p.ok||0}`:"ещё не начато";
-document.getElementById("pw").textContent=w?`выучено ${cnt(w)} из 165`:"ещё не начато";
+document.getElementById("pw").textContent=w?`выучено ${cnt(w)} из 165 · 🧠 трудных ${Object.keys(w.hard||{}).length} · ⭐ ${Object.keys(w.fav||{}).length}`:"ещё не начато";
 let dp=null;const ib=document.getElementById("install");
 addEventListener("beforeinstallprompt",e=>{e.preventDefault();dp=e;ib.hidden=false});
 ib.onclick=async()=>{if(!dp)return;dp.prompt();try{await dp.userChoice}catch(e){}dp=null;ib.hidden=true};
