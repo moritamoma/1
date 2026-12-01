@@ -17,6 +17,8 @@
 :root{color-scheme:light dark;--bg:light-dark(#fbfaf7,#141312);--card:light-dark(#fff,#1f1d1b);--ink:light-dark(#1a1917,#f1eee9);--mute:light-dark(#3b372f,#cfc9bf);--line:light-dark(#e6e1d8,#34302c);--red:light-dark(#d1261f,#ff6b5d);--ok:light-dark(#1f7a43,#4fc27f);--okbg:light-dark(#e3f4e9,#16301f);--badbg:light-dark(#fde7e4,#3a1916);--der:light-dark(#1d5fd1,#7fb0ff);--die:light-dark(#d1261f,#ff7a6e);--das:light-dark(#1f8a4c,#5fd08f)}
 :root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
 *{box-sizing:border-box;min-width:0}
+[hidden]{display:none!important}
+.fc.tall{height:auto;min-height:100%}
 body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 "Golos Text",system-ui,sans-serif;overflow-x:clip}
 h1,h2,h3{font-family:Rubik,system-ui,sans-serif;margin:0}
 button:focus-visible{outline:3px solid var(--red);outline-offset:2px}
@@ -59,7 +61,7 @@ button:focus-visible{outline:3px solid var(--red);outline-offset:2px}
 .bar{position:fixed;top:0;left:0;right:0;z-index:5;display:flex;justify-content:space-between;align-items:center;gap:8px;padding:12px max(4vw,12px);pointer-events:none}
 .bar>*{pointer-events:auto}.bl{display:flex;gap:6px}
 .pill{background:var(--card);color:var(--ink);border-radius:99px;padding:8px 13px;font:700 15px Rubik,sans-serif;box-shadow:0 2px 8px rgba(0,0,0,.12);border:0;min-height:40px;cursor:pointer;white-space:nowrap}
-.pill.done{background:var(--okbg);color:var(--ok)}.pill.on{background:var(--ink);color:var(--bg)}.pill[hidden]{display:none}
+.pill.done{background:var(--okbg);color:var(--ok)}.pill.on{background:var(--ink);color:var(--bg)}.pill.due{background:#2e7d5b;color:#fff}.say.big{padding:0 22px;font:700 18px Rubik,sans-serif}.pill[hidden]{display:none}
 .star{position:absolute;top:64px;right:max(4vw,12px);z-index:4;border:0;background:var(--card);border-radius:99px;width:46px;height:46px;font-size:24px;line-height:1;cursor:pointer;box-shadow:0 2px 8px rgba(0,0,0,.12);color:var(--ink)}
 .wi{grid-template-columns:2em minmax(0,1fr) auto auto!important}.wi.h{border-color:var(--red)}
 .mbar{position:fixed;top:0;left:0;right:0;height:4px;z-index:6}.mbar i{display:block;height:100%;width:0;background:var(--ok);transition:width .4s}
@@ -67,7 +69,15 @@ button:focus-visible{outline:3px solid var(--red);outline-offset:2px}
 .small{font-size:14px;color:var(--mute)}
 /* list */
 .wrap{max-width:860px;margin:0 auto;padding:20px max(4vw,16px) 60px}
-body.list #feed,body.list #fbar,body.list .mbar{display:none}
+body.list #feed,body.list #fbar,body.list .mbar,body.list #sessl{display:none}
+#sessl{position:fixed;top:60px;left:max(4vw,12px);z-index:5;font:600 12px "Golos Text",sans-serif;color:var(--mute);pointer-events:none}
+.exm{display:flex;gap:10px;align-items:center;text-align:left;background:var(--card);border-radius:16px;padding:10px 12px;margin-top:8px}
+.exm b{display:block;font:700 17px/1.3 Rubik,sans-serif;color:var(--ink)}.exm span{font-size:14px;color:var(--mute)}
+.sayx{flex:none;border:0;background:var(--ink);color:var(--bg);border-radius:99px;width:44px;height:44px;font-size:18px;cursor:pointer}
+.hint{background:var(--card);border-radius:14px;padding:10px 12px;margin-top:8px;text-align:left;font-weight:500}
+.sgrid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px;margin:14px 0 6px}
+.sgrid div{background:var(--card);border-radius:14px;padding:10px 4px}.sgrid b{display:block;font:800 24px Rubik,sans-serif}.sgrid span{font-size:12px;color:var(--mute)}
+.rv .word{animation:pop .4s both}
 body:not(.list) .wrap{display:none}
 .top{display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;margin-bottom:12px}
 h1{font-size:clamp(28px,6vw,40px);line-height:1.05;font-weight:800}
@@ -93,12 +103,12 @@ h1{font-size:clamp(28px,6vw,40px);line-height:1.05;font-weight:800}
 </style>
 </head>
 <body>
-<div class="bar" id="fbar"><div class="bl"><span class="pill" id="fscore" hidden>🔥 0</span><span class="pill" id="fmast">📚 0</span><button class="pill" id="fhard" aria-label="Трудные слова">🧠 0</button><button class="pill" id="ffav" aria-label="Избранное">⭐ 0</button><button class="pill" id="snd" aria-label="Автоозвучка">🔇</button></div><button class="pill" id="toList" aria-label="Список">☰</button></div>
-<div class="mbar"><i id="mbar"></i></div>
+<div class="bar" id="fbar"><div class="bl"><span class="pill" id="fscore" hidden>🔥 0</span><span class="pill" id="fmast">📚 0</span><button class="pill" id="frev" aria-label="Повтор на сегодня">🔁 0</button><button class="pill" id="fhard" aria-label="Трудные слова">🧠 0</button><button class="pill" id="ffav" aria-label="Избранное">⭐ 0</button><button class="pill" id="snd" aria-label="Автоозвучка">🔇</button></div><button class="pill" id="toList" aria-label="Список">☰</button></div>
+<div class="mbar"><i id="mbar"></i></div><div id="sessl"></div>
 <div id="feed" tabindex="-1"></div>
 <div class="wrap">
   <div class="top"><h1>Все слова</h1><button class="btn" id="toFeed">← В ленту</button></div>
-  <p class="small" style="margin:0">Новые слова идут порциями по 12. Слово выучено после 2 верных ответов. Если ошибся в слове 2 раза, оно уходит в «🧠 Трудные», и выйти оттуда можно только после 5 верных ответов. ☆ добавляет слово в избранное.</p>
+  <p class="small" style="margin:0">Новые слова идут порциями по 12. Слово выучено после 2 верных ответов. Если ошибся в слове 2 раза, оно уходит в «🧠 Трудные», и выйти оттуда можно только после 5 верных ответов. Выученные слова возвращаются на «🔁 Повтор» завтра, через 3 дня, через неделю, 2 недели и месяц. ☆ добавляет слово в избранное.</p>
   <div class="topics" id="modes"></div>
   <p class="small" style="margin:0">Тема для обучения по порциям:</p>
   <div class="topics" id="topics"></div>
@@ -284,6 +294,257 @@ und|и|➕|zwei Kaffee und ein Stück Torte.`]
 ];
 const W=[];CATS.forEach(([c,_,s])=>s.trim().split("\n").forEach(l=>{const [de,ru,e,n]=l.split("|");W.push({c,de,ru,e,n,id:c+":"+de})}));
 const CN=Object.fromEntries(CATS.map(c=>[c[0],c[1]]));
+// фразы-примеры: слово|фраза|перевод
+const EXS=`Wer?|Wer kommt mit?|Кто идёт с нами?
+Was?|Was machst du heute?|Что ты делаешь сегодня?
+Wo?|Wo ist der Bahnhof?|Где вокзал?
+Wohin?|Wohin fährt der Zug?|Куда едет поезд?
+Woher?|Woher kommst du?|Откуда ты?
+Wann?|Wann fängt der Film an?|Когда начинается фильм?
+Warum?|Warum benutzt du den Computer nicht?|Почему ты не пользуешься компьютером?
+Wie?|Wie heißt das auf Deutsch?|Как это по-немецки?
+Wie viel?|Wie viel kostet die Pizza?|Сколько стоит пицца?
+Wie viele?|Wie viele Briefe bekommst du?|Сколько писем ты получаешь?
+Wie alt?|Wie alt ist deine Oma?|Сколько лет твоей бабушке?
+Wie lange?|Wie lange dauert der Unterricht?|Сколько длится урок?
+Wie oft?|Wie oft siehst du fern?|Как часто ты смотришь телевизор?
+Wie spät?|Wie spät ist es?|Который час?
+Wie groß?|Wie groß ist dein Bruder?|Какого роста твой брат?
+Wie heißt …?|Wie heißt deine Schwester?|Как зовут твою сестру?
+Welche?|Welche Tasche gehört dir?|Какая сумка твоя?
+Welcher?|Welcher Film gefällt dir?|Какой фильм тебе нравится?
+Welches?|Welches Buch empfiehlst du?|Какую книгу ты советуешь?
+Wessen?|Wessen Tasche ist das?|Чья это сумка?
+aufstehen|Ich stehe jeden Tag um sieben Uhr auf.|Я встаю каждый день в семь часов.
+einkaufen|Meine Mutter kauft im Supermarkt ein.|Мама делает покупки в супермаркете.
+anrufen|Du rufst deine Freundin jeden Abend an.|Ты звонишь подруге каждый вечер.
+fernsehen|Wir sehen nach dem Abendessen fern.|Мы смотрим телевизор после ужина.
+abfahren|Der Zug fährt um acht Uhr ab.|Поезд отправляется в восемь.
+aufmachen|Er macht morgens das Fenster auf.|Он открывает окно утром.
+zumachen|Mach bitte die Tür zu!|Закрой, пожалуйста, дверь!
+zurückkommen|Wann kommst du nach Hause zurück?|Когда ты вернёшься домой?
+vorlesen|Der Lehrer liest den Text laut vor.|Учитель читает текст вслух.
+aufräumen|Meine Schwester räumt samstags ihr Zimmer auf.|Сестра убирает комнату по субботам.
+mitkommen|Kommst du heute mit uns mit?|Ты идёшь сегодня с нами?
+anfangen|Der Unterricht fängt um neun Uhr an.|Урок начинается в девять.
+abholen|Wir holen die Kinder von der Schule ab.|Мы забираем детей из школы.
+ausschalten|Sie schaltet vor dem Schlafen das Licht aus.|Она выключает свет перед сном.
+einschalten|Mein Vater schaltet abends den Fernseher ein.|Папа включает телевизор вечером.
+teilnehmen|Er nimmt an dem Wettbewerb teil.|Он участвует в соревновании.
+mitbringen|Er bringt eine Flasche Wasser mit.|Он приносит с собой бутылку воды.
+besuchen|Ich besuche jeden Sonntag meine Oma.|Я навещаю бабушку каждое воскресенье.
+bestellen|Wir bestellen eine Pizza.|Мы заказываем пиццу.
+verstehen|Ich verstehe deine Frage nicht.|Я не понимаю твой вопрос.
+verkaufen|Er verkauft sein altes Auto.|Он продаёт свою старую машину.
+erklären|Der Lehrer erklärt die neue Regel.|Учитель объясняет новое правило.
+vergessen|Sie vergisst oft ihre Schlüssel.|Она часто забывает ключи.
+bekommen|Ich bekomme viele Briefe.|Я получаю много писем.
+gehören|Wem gehört die Tasche?|Кому принадлежит сумка?
+bezahlen|Wir bezahlen die Rechnung.|Мы оплачиваем счёт.
+empfehlen|Ich empfehle dir das Restaurant.|Советую тебе этот ресторан.
+erzählen|Sie erzählt uns von ihrer Familie.|Она рассказывает нам о своей семье.
+gefallen|Der Film gefällt mir.|Мне нравится фильм.
+erlauben|Die Eltern erlauben das Spielen im Garten.|Родители разрешают играть в саду.
+benutzen|Warum benutzt du den Computer nicht?|Почему ты не пользуешься компьютером?
+zerstören|Der starke Wind zerstört den alten Zaun.|Сильный ветер разрушает старый забор.
+verlieren|Meine Schwester verliert oft ihre Schlüssel.|Сестра часто теряет ключи.
+spielen|Die Kinder spielen im Garten.|Дети играют в саду.
+der Tag|Ich stehe jeden Tag früh auf.|Я каждый день рано встаю.
+der Abend|Guten Abend!|Добрый вечер!
+der Morgen|Guten Morgen!|Доброе утро!
+die Uhr|Es ist acht Uhr.|Сейчас восемь часов.
+der Sonntag|Am Sonntag besuche ich Oma.|В воскресенье я навещаю бабушку.
+der Samstag|Am Samstag räume ich auf.|В субботу я убираюсь.
+der Geburtstag|Alles Gute zum Geburtstag!|С днём рождения!
+die Mutter|Meine Mutter kauft ein.|Моя мама делает покупки.
+der Vater|Mein Vater sieht fern.|Мой папа смотрит телевизор.
+die Eltern|Meine Eltern sind zu Hause.|Мои родители дома.
+der Bruder|Mein Bruder steht um sechs Uhr auf.|Мой брат встаёт в шесть.
+die Schwester|Meine Schwester räumt auf.|Моя сестра убирается.
+die Oma|Ich rufe meine Oma an.|Я звоню бабушке.
+das Kind|Das Kind spielt im Garten.|Ребёнок играет в саду.
+die Familie|Meine Familie ist groß.|Моя семья большая.
+der Freund|Mein Freund kommt mit.|Мой друг идёт с нами.
+die Freundin|Ich rufe meine Freundin an.|Я звоню подруге.
+der Lehrer|Der Lehrer erklärt die Regel.|Учитель объясняет правило.
+der Schüler|Die Schüler machen Hausaufgaben.|Ученики делают домашку.
+die Schule|Nach der Schule spiele ich.|После школы я играю.
+der Unterricht|Der Unterricht fängt an.|Урок начинается.
+die Hausaufgabe|Ich mache meine Hausaufgaben.|Я делаю домашнее задание.
+die Frage|Ich habe eine Frage.|У меня есть вопрос.
+der Text|Ich verstehe den Text.|Я понимаю текст.
+die Regel|Das ist eine neue Regel.|Это новое правило.
+das Buch|Das Buch ist interessant.|Книга интересная.
+die Geschichte|Erzähl mir eine Geschichte!|Расскажи мне историю!
+der Film|Der Film ist gut.|Фильм хороший.
+der Brief|Ich schreibe einen Brief.|Я пишу письмо.
+das Geschenk|Danke für das Geschenk!|Спасибо за подарок!
+die Tasche|Die Tasche gehört mir.|Сумка моя.
+der Schlüssel|Wo ist mein Schlüssel?|Где мой ключ?
+der Fernseher|Der Fernseher ist neu.|Телевизор новый.
+der Computer|Der Computer ist alt.|Компьютер старый.
+das Licht|Mach bitte das Licht aus!|Выключи, пожалуйста, свет!
+das Fenster|Das Fenster ist offen.|Окно открыто.
+die Tür|Die Tür ist zu.|Дверь закрыта.
+das Zimmer|Mein Zimmer ist klein.|Моя комната маленькая.
+der Garten|Wir spielen im Garten.|Мы играем в саду.
+der Zaun|Der Zaun ist alt.|Забор старый.
+der Wind|Der Wind ist stark.|Ветер сильный.
+das Auto|Das Auto ist neu.|Машина новая.
+der Zug|Der Zug kommt um acht Uhr.|Поезд приходит в восемь.
+der Bahnhof|Wo ist der Bahnhof?|Где вокзал?
+die Lebensmittel|Ich kaufe Lebensmittel.|Я покупаю продукты.
+der Supermarkt|Der Supermarkt ist groß.|Супермаркет большой.
+das Restaurant|Das Restaurant ist gut.|Ресторан хороший.
+die Pizza|Die Pizza ist lecker.|Пицца вкусная.
+die Rechnung|Die Rechnung, bitte!|Счёт, пожалуйста!
+der Kaffee|Zwei Kaffee, bitte!|Два кофе, пожалуйста!
+das Stück|Ein Stück Torte, bitte.|Кусок торта, пожалуйста.
+die Torte|Die Torte ist lecker.|Торт вкусный.
+die Flasche|Eine Flasche Wasser, bitte.|Бутылку воды, пожалуйста.
+das Wasser|Ich trinke Wasser.|Я пью воду.
+der Urlaub|Wir sind im Urlaub.|Мы в отпуске.
+der Wettbewerb|Der Wettbewerb ist morgen.|Соревнование завтра.
+das Abendessen|Nach dem Abendessen sehen wir fern.|После ужина мы смотрим телевизор.
+das Haus|Das Haus ist groß.|Дом большой.
+der Schlaf|Gute Nacht und guten Schlaf!|Спокойной ночи и хорошего сна!
+jeden Tag|Ich lerne jeden Tag Deutsch.|Я учу немецкий каждый день.
+jeden Abend|Ich rufe dich jeden Abend an.|Я звоню тебе каждый вечер.
+jeden Sonntag|Jeden Sonntag besuche ich Oma.|Каждое воскресенье я навещаю бабушку.
+um sieben Uhr|Ich stehe um sieben Uhr auf.|Я встаю в семь часов.
+morgens|Morgens trinke ich Kaffee.|Утром я пью кофе.
+abends|Abends sehe ich fern.|Вечером я смотрю телевизор.
+samstags|Samstags räume ich auf.|По субботам я убираюсь.
+nach dem Abendessen|Nach dem Abendessen lese ich.|После ужина я читаю.
+nach der Schule|Nach der Schule spielen die Kinder.|После школы дети играют.
+vor dem Schlafen|Vor dem Schlafen lese ich ein Buch.|Перед сном я читаю книгу.
+heute|Heute gehe ich einkaufen.|Сегодня я иду за покупками.
+oft|Ich vergesse oft meine Schlüssel.|Я часто забываю ключи.
+nach Hause|Ich gehe nach Hause.|Я иду домой.
+laut|Lies bitte laut!|Читай, пожалуйста, вслух!
+sechs|Er steht um sechs Uhr auf.|Он встаёт в шесть.
+sieben|Ich stehe um sieben Uhr auf.|Я встаю в семь.
+acht|Der Zug fährt um acht Uhr ab.|Поезд уходит в восемь.
+neun|Der Unterricht fängt um neun Uhr an.|Урок начинается в девять.
+zwei|Zwei Kaffee, bitte!|Два кофе, пожалуйста!
+alt|Mein Auto ist alt.|Моя машина старая.
+neu|Das ist eine neue Regel.|Это новое правило.
+interessant|Die Geschichte ist interessant.|История интересная.
+stark|Der Wind ist stark.|Ветер сильный.
+viel / viele|Ich bekomme viele Briefe.|Я получаю много писем.
+nicht|Ich verstehe das nicht.|Я этого не понимаю.
+bitte|Mach bitte die Tür zu!|Закрой, пожалуйста, дверь!
+ich|Ich lerne Deutsch.|Я учу немецкий.
+du|Kommst du mit?|Ты идёшь с нами?
+er|Er sieht fern.|Он смотрит телевизор.
+sie|Sie räumt auf.|Она убирается.
+wir|Wir bestellen Pizza.|Мы заказываем пиццу.
+ihr|Wann kommt ihr zurück?|Когда вы вернётесь?
+Sie|Wie heißen Sie?|Как Вас зовут?
+mein / meine|Meine Mutter und mein Vater.|Моя мама и мой папа.
+dein / deine|Ist das deine Tasche?|Это твоя сумка?
+sein / seine|Er verkauft sein Auto.|Он продаёт свою машину.
+ihr / ihre|Sie vergisst ihre Schlüssel.|Она забывает свои ключи.
+unser|Wir holen unseren Freund ab.|Мы забираем нашего друга.
+mir|Der Film gefällt mir.|Мне нравится фильм.
+dir|Ich empfehle dir das Buch.|Советую тебе эту книгу.
+uns|Kommst du mit uns?|Ты идёшь с нами?
+dieser / diese / dieses|Dieser Film gefällt mir.|Этот фильм мне нравится.
+in / im|Ich kaufe im Supermarkt ein.|Я делаю покупки в супермаркете.
+um|Um acht Uhr fährt der Zug ab.|В восемь поезд уходит.
+nach|Nach der Schule gehe ich nach Hause.|После школы я иду домой.
+vor|Vor dem Schlafen lese ich.|Перед сном я читаю.
+mit|Ich gehe mit meinem Freund.|Я иду с другом.
+aus|Er kommt aus der Schule.|Он идёт из школы.
+von|Wir holen ihn vom Bahnhof ab.|Мы забираем его с вокзала.
+zu / zum|Ich bekomme Geschenke zum Geburtstag.|Я получаю подарки на день рождения.
+über|Sie erzählt über ihre Familie.|Она рассказывает о своей семье.
+und|Zwei Kaffee und ein Stück Torte.|Два кофе и кусок торта.`;
+// зацепки-ассоциации: слово|подсказка
+const MNS=`Wer?|Ловушка: похоже на англ. where, но where = Wo! А Wer = «кто».
+Wo?|Не путай с Wer (кто). Wo = где: «Wo-о-о, где же оно?»
+Wohin?|hin = туда, от меня. Вопрос про движение: куда?
+Woher?|her = сюда, ко мне. Woher kommst du? = «откуда пришёл ко мне?»
+Wann?|Wann ≈ англ. when. Не путай с Wanne (ванна) 🛁
+Warum?|«Вар-ум»: варю ум, думаю — почему?
+Wie viel?|Без -e: то, что НЕ считают штуками (вода, деньги, время).
+Wie viele?|С -e: то, что считают ШТУКАМИ. Считаешь пальцами — добавь e.
+Wie spät?|spät = поздно: «насколько уже поздно?» = который час.
+Wessen?|«Весь он чей?» → Wessen = чей.
+Welche?|Окончание как у артикля: diE → welchE.
+Welcher?|Окончание как у артикля: dER → welchER.
+Welches?|Окончание как у артикля: daS → welchES.
+aufstehen|auf = вверх: встал и стоишь вверх ⬆️
+anrufen|rufen как «рупор»: кричишь в рупор → звонишь 📞
+fernsehen|fern = далеко: «теле-видение», видеть вдаль.
+abfahren|fahren ≈ «фары»: поезд с фарами уезжает прочь (ab).
+zumachen|zu = закрыто: «зу-у-ук» — дверь захлопнулась.
+vorlesen|vor = перед: читаешь перед всеми, вслух.
+aufräumen|der Raum = комната (Raumschiff = космический корабль). Убрать комнату.
+anfangen|fangen = ловить: поймал начало.
+abholen|holen — «хол»: сходил в холл и забрал.
+teilnehmen|Teil = доля, nehmen = брать: взял свою долю участия.
+besuchen|suchen = искать: нашёл бабушку → навестил.
+bestellen|stellen = ставить: «поставил» заказ официанту.
+verstehen|Как under-stand: «стою под» мыслью → понимаю.
+verkaufen|kaufen = покупать, ver- всё переворачивает → продавать.
+erklären|klar = ясно: сделал ясно → объяснил.
+vergessen|Ich vergesse, du vergisst (e→i). ver- = потеря: из головы потерялось.
+bekommen|Ложный друг! Не become (стать), а ПОЛУЧАТЬ. «Бекхэм получает мяч» ⚽
+gehören|hören = слышать: вещь «слушается» хозяина → принадлежит.
+bezahlen|die Zahl = число: оплатил числом на чеке.
+empfehlen|«Эмп-фе́лен»: эмпатия, советуешь от души.
+erzählen|zählen = считать: перебираешь события по порядку → рассказываешь.
+gefallen|fallen = падать: «запал» на фильм. Нравится КОМУ: mir.
+erlauben|«Эр-лавэ»: дал лавэ — тебе разрешили 😄
+benutzen|der Nutzer = юзер: юзаешь = используешь.
+zerstören|zer- = в щепки + stören = мешать.
+verlieren|Родня англ. lose/lost. ver- = утрата.
+die Uhr|«Ура, уже семь Uhr!» um … Uhr = во сколько.
+der Zug|ziehen = тянуть: паровоз тянет вагоны.
+der Bahnhof|die Bahn = дорога + der Hof = двор: «двор железной дороги».
+die Lebensmittel|leben = жить: всё, чем живёшь, — еда.
+die Rechnung|rechnen = считать: «рехнулся от подсчётов» 🧾
+der Urlaub|Родня erlauben: шеф разрешил отдохнуть.
+der Schlüssel|schließen = запирать, как «шлюз» запирает воду.
+der Zaun|«Цап!» — забор цапнул за штаны.
+der Wettbewerb|die Wette = пари: спорим, кто победит.
+das Geschenk|schenken = дарить: «шенк» — налил и подарил.
+die Geschichte|geschehen = случаться: то, что случилось.
+die Tasche|«Ташка» — то, что таскаешь.
+der Fernseher|fern + sehen + -er = прибор «смотреть вдаль».
+das Fenster|Лат. fenestra; «фен в окно» — сушишь у окна.
+der Unterricht|unter = под + richten = направлять: учитель направляет.
+die Hausaufgabe|Haus + Aufgabe: задача «на дом».
+das Stück|«Штука»: кусок, штуковина.
+das Auto|Среднего рода: «оно, авто».
+das Wasser|Среднего рода: «оно, вода льётся».
+die Eltern|alt = старый: «старшие» = родители.
+oft|oft ≈ англ. often.
+laut|laut ≈ англ. loud.
+stark|Тони Старк сильный 💪
+heute|«Хой-те!»: эй, сегодня!
+morgens|-s на конце = каждый раз: каждое утро.
+abends|-s на конце = каждый раз: каждый вечер.
+samstags|-s на конце = каждую субботу.
+mir|mir = мне (м-м).
+dir|dir = тебе (д → т).
+uns|uns ≈ англ. us.
+sie|sie kommt = она, sie kommen = они: смотри на окончание глагола.
+ihr|ihr kommt = вы. А ihr Auto = её машина: смотри, есть ли существительное.
+sein / seine|Если подлежащее er → sein. Не путай с глаголом sein (быть).
+ihr / ihre|Если подлежащее sie → ihr. Sie verliert ihre Schlüssel.
+nach|nach = после и «куда»: nach Hause.
+vor|vor = перед, как в «фор-точке» — перед окном.
+aus|aus = из, наружу: «аус!»
+von|von = от: «фон Бисмарк» = «от Бисмарка».
+über|über = над / о: Übermensch = сверхчеловек.
+zu / zum|zu = к: zum = zu dem.
+um|um = вокруг: «вокруг» восьми часов → um acht Uhr.`;
+const EX={},MN={};
+EXS.split("\n").forEach(l=>{const [k,d,r]=l.split("|");EX[k]={d,r}});
+MNS.split("\n").forEach(l=>{const i=l.indexOf("|");MN[l.slice(0,i)]=l.slice(i+1)});
+
 const ART=w=>{const m=w.c==="n"&&w.de.match(/^(der|die|das) (.+)$/);return m?{a:m[1],w:m[2],pl:/^(die Eltern|die Lebensmittel)$/.test(w.de)}:null};
 const SEPP=["zurück","auf","ein","an","fern","ab","zu","vor","mit","aus","teil"],INSEP=["be","ver","er","emp","ge","zer"];
 const sepInfo=w=>{if(w.c!=="v")return"";const p=SEPP.find(x=>w.de.startsWith(x));if(p)return`✂️ <b>${p}</b> отделяется и уходит в конец`;const q=INSEP.find(x=>w.de.startsWith(x));return q?`🔒 <b>${q}-</b> не отделяется`:""};
@@ -293,21 +554,30 @@ const esc=s=>String(s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;"
 const shuf=a=>{a=a.slice();for(let i=a.length-1;i>0;i--){const j=Math.random()*(i+1)|0;[a[i],a[j]]=[a[j],a[i]]}return a};
 const pick=a=>a[Math.random()*a.length|0];
 const deHTML=w=>{const a=ART(w);return a?`<span class="art ${a.a}">${a.a}</span> ${esc(a.w)}${a.pl?' <small class="small">(мн.ч.)</small>':""}`:esc(w.de)};
+const exHTML=w=>{const e=EX[w.de];return e?`<div class="exm"><button class="sayx" data-t="${esc(e.d)}" aria-label="Послушать фразу">🔊</button><div><b>${esc(e.d)}</b><span>${esc(e.r)}</span></div></div>`:""};
+const hintBtn=w=>isH(w)&&MN[w.de]?`<div class="lbtns"><button class="know hintb">💡 Подсказка</button></div><div class="hint" hidden>💡 ${esc(MN[w.de])}</div>`:"";
 const speakText=w=>w.de.replace(/\s*…\s*/g," ").replace(/ \/ /g,", ").replace(/\s+\?/,"?").trim();
 
 // state
-let S={ok:0,n:0,streak:0,best:0,m:{},seen:[],topic:"all",snd:false,done:{},mode:"learn",err:{},hard:{},fav:{},batch:null,bn:0};
+let S={ok:0,n:0,streak:0,best:0,m:{},seen:[],topic:"all",snd:false,done:{},mode:"learn",err:{},hard:{},fav:{},batch:null,bn:0,rev:{}};
 try{const s=JSON.parse(localStorage.getItem("wort-v1"));if(s)S={...S,...s}}catch(e){}
-for(const k of ["m","err","hard","fav","done"])if(!S[k]||typeof S[k]!=="object")S[k]={};
+for(const k of ["m","err","hard","fav","done","rev"])if(!S[k]||typeof S[k]!=="object")S[k]={};
 if(!Array.isArray(S.seen))S.seen=[];
-if(!["learn","hard","fav"].includes(S.mode))S.mode="learn";
+if(!["learn","hard","fav","rev","listen"].includes(S.mode))S.mode="learn";
 const save=()=>{try{localStorage.setItem("wort-v1",JSON.stringify(S))}catch(e){}};
-const MASTER=2,HARD=5,BATCH=12;
+const MASTER=2,HARD=5,BATCH=12,SESS=15;
+function sessNow(){const d=new Date().toDateString();if(!S.sess||typeof S.sess!=="object")S.sess={n:0,ok:0,nw:0,lrn:0,rev:0,toH:0,today:0,day:d};
+  if(S.sess.day!==d){S.sess.day=d;S.sess.today=0}return S.sess}
 const isH=w=>Object.prototype.hasOwnProperty.call(S.hard,w.id);
 const isM=w=>(S.m[w.id]||0)>=MASTER&&!isH(w);
 const byTopic=()=>S.topic==="all"?W:W.filter(w=>w.c===S.topic);
 const hardW=()=>W.filter(isH),favW=()=>W.filter(w=>S.fav[w.id]);
-const pool=()=>S.mode==="hard"?hardW():S.mode==="fav"?favW():byTopic();
+const DAY=864e5,INT=[1,3,7,14,30],INTXT=["завтра","через 3 дня","через неделю","через 2 недели","через месяц"];
+const isDue=w=>{const v=S.rev[w.id];return !!v&&v.due<=Date.now()&&isM(w)};
+const dueW=()=>W.filter(isDue),seenW=()=>W.filter(w=>S.seen.includes(w.id));
+// слова, выученные в старой версии, впервые повторим завтра
+W.forEach(w=>{if(isM(w)&&!S.rev[w.id])S.rev[w.id]={l:0,due:Date.now()+DAY}});
+const pool=()=>S.mode==="hard"?hardW():S.mode==="fav"?favW():S.mode==="rev"?dueW():S.mode==="listen"?seenW():byTopic();
 
 // порядок новых слов: по кругу из всех тем, чтобы было разнообразно
 const ORDER=(()=>{const g=CATS.map(c=>W.filter(w=>w.c===c[0])),out=[];let k=0;while(out.length<W.length){g.forEach(a=>{if(a[k])out.push(a[k])});k++}return out})();
@@ -319,19 +589,25 @@ function newBatch(){const P=byTopic(),left=ORDER.filter(w=>P.includes(w)&&S.seen
   S.batch=[...left,...fresh].slice(0,BATCH).map(w=>w.id);if(S.batch.length)S.bn=(S.bn||0)+1;save()}
 
 let fN=0,col=0,retry=[],lastId=null;
-function quizFor(w){const a=ART(w);const r=Math.random();
-  if(a&&!a.pl&&r<.4)return {k:"art",w};
-  return {k:r<.7?"tr":"back",w};}
+// смесь заданий: пока слово новое — узнавание (выбор), когда уже знакомо — вспоминание вслух
+function quizFor(w){const a=ART(w),strong=isM(w)||isH(w)||(S.m[w.id]||0)>=1;let r=Math.random();
+  if(a&&!a.pl&&r<(strong?.12:.28))return {k:"art",w};
+  r=Math.random();
+  if(strong)return {k:r<.4?"recall":r<.6?"back":r<.8?"tr":"listen",w};
+  return {k:r<.1?"listen":r<.55?"tr":"back",w};}
 const notLast=a=>{const b=a.filter(w=>w.id!==lastId);return b.length?b:a};
 function nextCard(){
   fN++;
   const P=pool();
   const r=retry.findIndex(x=>x.due<=fN&&x.c.w.id!==lastId&&P.some(w=>w.id===x.c.w.id));if(r>=0)return retry.splice(r,1)[0].c;
   if(S.mode==="hard"){return P.length?quizFor(pick(notLast(P))):{k:"empty",t:"hard"}}
+  if(S.mode==="rev"){return P.length?quizFor(pick(notLast(P))):{k:"empty",t:"rev"}}
+  if(S.mode==="listen"){return P.length?{k:"listen",w:pick(notLast(P))}:{k:"empty",t:"listen"}}
   if(S.mode==="fav"){if(!P.length)return {k:"empty",t:"fav"};
     const un=P.filter(w=>!S.seen.includes(w.id));if(un.length){S.seen.push(un[0].id);save();return {k:"learn",w:un[0]}}
     const nm=P.filter(w=>!isM(w));return quizFor(pick(notLast(nm.length&&Math.random()<.7?nm:P)))}
-  const H=hardW();if(H.length&&fN%4===0)return quizFor(pick(notLast(H)));
+  const D=dueW();if(D.length&&fN%2===0)return quizFor(pick(notLast(D)));
+  const H=hardW();if(H.length&&fN%4===1)return quizFor(pick(notLast(H)));
   let B=batchW();
   if(!B.length||batchDone()){
     const prev=B.length;newBatch();B=batchW();
@@ -350,23 +626,28 @@ function nextCard(){
 }
 const NOPT=w=>w.c==="q"?6:4;
 function opts3(w,field){const same=W.filter(x=>x.c===w.c&&x[field]!==w[field]);return shuf([w,...shuf(same).filter((x,i,a)=>a.findIndex(y=>y[field]===x[field])===i).slice(0,NOPT(w)-1)])}
-const hTag=w=>isH(w)?` · 🧠 ${S.hard[w.id]}/${HARD}`:"";
+const hTag=w=>isH(w)?` · 🧠 ${S.hard[w.id]}/${HARD}`:isDue(w)?" · 🔁 повтор":"";
 function cardHTML(c){
+  if(c.k==="summary"){const s=c.s;return `<div class="fi party"><span class="tag">сессия №${s.today} за сегодня</span><div class="emo">🏁</div><div class="word">Сессия готова!</div><div class="sgrid"><div><b>${s.ok}/${s.n}</b><span>верно</span></div><div><b>${s.nw}</b><span>новых слов</span></div><div><b>${s.lrn}</b><span>выучено</span></div><div><b>${s.rev}</b><span>повторено</span></div></div>${s.toH?`<div class="note">🧠 Ушло в трудные: <b>${s.toH}</b>. Повтори их вслух перед сном.</div>`:""}<div class="note">Лучше всего 2–3 короткие сессии в день, чем одна длинная. Самые трудные слова повтори вслух перед сном 😴</div><div class="lbtns"><button class="know" data-sess="more">▶ Ещё ${SESS} карточек</button><button class="know" data-sess="stop">Хватит на сегодня</button></div></div>`}
   if(c.k==="done"){const n=pool().length;return `<div class="fi party"><div class="emo">🎉</div><div class="word">Всё выучено!</div><div class="ru">${S.topic==="all"?"Все":esc(CN[S.topic])+":"} ${n} слов, каждое угадано верно минимум 2 раза.</div><div class="note">Дальше лента продолжится как повторение. Листай, чтобы закрепить.</div></div>`}
   if(c.k==="batch")return `<div class="fi party"><div class="emo">🏆</div><div class="word">Порция ${c.n} готова!</div><div class="ru">${c.cnt} слов пройдено. Листай: дальше следующая порция.</div><div class="note">Выучено всего: <b>${byTopic().filter(isM).length} из ${byTopic().length}</b>. Трудных слов: <b>${hardW().length}</b>${hardW().length?", они будут попадаться между новыми.":"."}</div></div>`;
+  if(c.k==="empty"&&c.t==="rev"){const nx=W.filter(w=>S.rev[w.id]&&isM(w)).map(w=>S.rev[w.id].due).sort((a,b)=>a-b)[0];return `<div class="fi party"><div class="emo">🔁</div><div class="word">На сегодня повторять нечего</div><div class="note">Выученное слово возвращается на повтор завтра, потом через 3 дня, через неделю, через 2 недели и через месяц. Ошибка сбрасывает интервал.${nx?`<br>Следующий повтор: <b>${new Date(nx).toLocaleString("ru",{day:"numeric",month:"long",hour:"2-digit",minute:"2-digit"})}</b>.`:""}</div><div class="lbtns"><button class="know" data-mode="learn">📚 Учить дальше</button></div></div>`}
+  if(c.k==="empty"&&c.t==="listen")return `<div class="fi"><div class="emo">🎧</div><div class="word">Пока нечего слушать</div><div class="note">Здесь звучат слова, которые ты уже видел. Пройди несколько новых слов.</div><div class="lbtns"><button class="know" data-mode="learn">📚 Учить дальше</button></div></div>`;
   if(c.k==="empty")return c.t==="hard"?`<div class="fi party"><div class="emo">🧠</div><div class="word">Трудных слов нет</div><div class="note">Сюда попадает слово, если ошибся в нём 2 раза. Чтобы оно вышло отсюда, нужно ответить верно ${HARD} раз.</div><div class="lbtns"><button class="know" data-mode="learn">📚 Учить дальше</button></div></div>`
     :`<div class="fi"><div class="emo">⭐</div><div class="word">Избранное пустое</div><div class="note">Нажми ☆ в углу любой карточки или в «Списке», и слово попадёт сюда.</div><div class="lbtns"><button class="know" data-mode="learn">📚 Учить дальше</button></div></div>`;
   const w=c.w,a=ART(w);
   if(c.k==="learn"){const o=opts3(w,"ru");return `<div class="fi"><span class="tag">новое слово${S.mode==="learn"&&S.bn?" · порция "+S.bn:""} · угадай</span><div class="emo">🤔</div><div class="word">${deHTML(w)}</div><div class="lbtns"><button class="say" aria-label="Послушать">🔊</button></div><div class="fopts g2">${o.map(x=>`<button class="fopt" data-a="${x===w?1:0}">${esc(x.ru)}</button>`).join("")}</div><div class="fexp"></div></div>${fN<=1?'<div class="swipe">выбери ответ, потом листай вверх ↑</div>':""}`}
-  if(c.k==="tr"){const o=opts3(w,"ru");return `<div class="fi"><span class="tag">что это значит?${hTag(w)}</span><div class="q">${deHTML(w)}</div><div class="lbtns"><button class="say" aria-label="Послушать">🔊</button></div><div class="fopts g2">${o.map(x=>`<button class="fopt" data-a="${x===w?1:0}">${esc(x.ru)}</button>`).join("")}</div><div class="fexp"></div></div>`}
-  if(c.k==="back"){const o=opts3(w,"de");return `<div class="fi"><span class="tag">как по-немецки?${hTag(w)}</span><div class="emo">${w.e}</div><div class="q">${esc(w.ru)}</div><div class="fopts g2">${o.map(x=>`<button class="fopt" data-a="${x===w?1:0}">${esc(x.de)}</button>`).join("")}</div><div class="fexp"></div><div class="lbtns"><button class="say" aria-label="Послушать" hidden>🔊</button></div></div>`}
-  if(c.k==="art")return `<div class="fi"><span class="tag">какой артикль?${hTag(w)}</span><div class="emo">${w.e}</div><div class="q">___ ${esc(a.w)}</div><div class="qs">${esc(w.ru)}</div><div class="fopts row3">${["der","die","das"].map(x=>`<button class="fopt ${x}" data-a="${x===a.a?1:0}">${x}</button>`).join("")}</div><div class="fexp"></div><div class="lbtns"><button class="say" aria-label="Послушать" hidden>🔊</button></div></div>`;
+  if(c.k==="recall")return `<div class="fi"><span class="tag">🗣️ скажи вслух по-немецки${hTag(w)}</span><div class="emo">${w.e}</div><div class="q">${esc(w.ru)}</div>${a?'<div class="qs">с артиклем: der, die или das?</div>':""}<div class="rv" hidden><div class="word" style="margin-top:14px">${deHTML(w)}</div></div>${hintBtn(w)}<div class="lbtns"><button class="know reveal">👀 Показать ответ</button></div><div class="fopts g2 rbtn" hidden><button class="fopt" data-a="1">✅ Сказал верно</button><button class="fopt" data-a="0">❌ Не вспомнил</button></div><div class="fexp"></div><div class="lbtns"><button class="say" hidden aria-label="Послушать">🔊</button></div></div>`;
+  if(c.k==="listen"){const o=opts3(w,"ru");return `<div class="fi"><span class="tag">🎧 на слух: что звучит?${hTag(w)}</span><div class="emo">🎧</div><div class="lbtns"><button class="say big" aria-label="Послушать">🔊 Послушать</button></div><div class="q lhid" hidden>${deHTML(w)}</div><div class="fopts g2">${o.map(x=>`<button class="fopt" data-a="${x===w?1:0}">${esc(x.ru)}</button>`).join("")}</div>${hintBtn(w)}<div class="fexp"></div><div class="lbtns"><button class="know peek">🙈 Не слышно? Показать слово</button></div></div>`}
+  if(c.k==="tr"){const o=opts3(w,"ru");return `<div class="fi"><span class="tag">что это значит?${hTag(w)}</span><div class="q">${deHTML(w)}</div><div class="lbtns"><button class="say" aria-label="Послушать">🔊</button></div>${hintBtn(w)}<div class="fopts g2">${o.map(x=>`<button class="fopt" data-a="${x===w?1:0}">${esc(x.ru)}</button>`).join("")}</div><div class="fexp"></div></div>`}
+  if(c.k==="back"){const o=opts3(w,"de");return `<div class="fi"><span class="tag">как по-немецки?${hTag(w)}</span><div class="emo">${w.e}</div><div class="q">${esc(w.ru)}</div>${hintBtn(w)}<div class="fopts g2">${o.map(x=>`<button class="fopt" data-a="${x===w?1:0}">${esc(x.de)}</button>`).join("")}</div><div class="fexp"></div><div class="lbtns"><button class="say" aria-label="Послушать" hidden>🔊</button></div></div>`}
+  if(c.k==="art")return `<div class="fi"><span class="tag">какой артикль?${hTag(w)}</span><div class="emo">${w.e}</div><div class="q">___ ${esc(a.w)}</div><div class="qs">${esc(w.ru)}</div>${hintBtn(w)}<div class="fopts row3">${["der","die","das"].map(x=>`<button class="fopt ${x}" data-a="${x===a.a?1:0}">${x}</button>`).join("")}</div><div class="fexp"></div><div class="lbtns"><button class="say" aria-label="Послушать" hidden>🔊</button></div></div>`;
 }
 const feed=$("#feed");
 const starTxt=id=>S.fav[id]?"⭐":"☆";
-function addCards(n){for(let j=0;j<n;j++){const c=nextCard();if(c.w)lastId=c.w.id;const el=document.createElement("section");el.className="fc c"+(col++%5);el.innerHTML=cardHTML(c)+(c.w?`<button class="star" data-id="${esc(c.w.id)}" aria-label="В избранное">${starTxt(c.w.id)}</button>`:"");el._c=c;el._say=c.w?speakText(c.w):c.k==="done"||c.k==="batch"?"Super!":"";feed.appendChild(el);bindCard(el);io.observe(el)}}
+function addCards(n){for(let j=0;j<n;j++){const c=nextCard();if(c.w)lastId=c.w.id;const el=document.createElement("section");el.className="fc c"+(col++%5);el.innerHTML=cardHTML(c)+(c.w?`<button class="star" data-id="${esc(c.w.id)}" aria-label="В избранное">${starTxt(c.w.id)}</button>`:"");el._c=c;el._say=c.w?speakText(c.w):c.k==="done"||c.k==="batch"?"Super!":"";el._t=Date.now();feed.appendChild(el);bindCard(el);io.observe(el)}}
 const io=new IntersectionObserver(es=>es.forEach(e=>{if(!e.isIntersecting||(e.intersectionRatio<.6&&e.intersectionRect.height<feed.clientHeight*.55))return;const el=e.target;
-  if(!el._played){el._played=1;el.classList.add("live");const b=el.querySelector(".say");if(S.snd&&b&&!b.hidden)setTimeout(()=>say(el._say),250)}
+  if(!el._played){el._played=1;el.classList.add("live");const b=el.querySelector(".say");if((S.snd||el._c.k==="listen")&&b&&!b.hidden)setTimeout(()=>say(el._say),250)}
   if([...feed.children].indexOf(el)>feed.children.length-4)addCards(6)}),{root:feed,threshold:[0,.2,.4,.6,.8]});
 function toggleFav(id){if(S.fav[id])delete S.fav[id];else S.fav[id]=1;save();document.querySelectorAll(".star").forEach(s=>{if(s.dataset.id===id)s.textContent=starTxt(id)});bar()}
 function bindCard(el){
@@ -375,40 +656,50 @@ function bindCard(el){
     const st=e.target.closest(".star");if(st){toggleFav(st.dataset.id);return}
     const md=e.target.closest("[data-mode]");if(md){setMode(md.dataset.mode);return}
     const c=el._c;
+    const sx=e.target.closest(".sayx");if(sx){say(sx.dataset.t,true);return}
+    const hb=e.target.closest(".hintb");if(hb){const t=el.querySelector(".hint");if(t)t.hidden=false;hb.remove();return}
+    const rv=e.target.closest(".reveal");if(rv){el.querySelector(".rv").hidden=false;el.querySelector(".rbtn").hidden=false;rv.remove();say(el._say,true);return}
+    const ss=e.target.closest("[data-sess]");if(ss){if(ss.dataset.sess==="more"){const n=el.nextElementSibling;if(n)n.scrollIntoView({behavior:"smooth"})}else{el.querySelector(".fi").innerHTML=`<div class="emo">👋</div><div class="word">До встречи!</div><div class="note">Прогресс сохранён. Загляни через пару часов: короткая сессия днём и вечером работает лучше всего.${dueW().length?"":" Новые слова на повтор появятся завтра."}</div>`}return}
+    const pk=e.target.closest(".peek");if(pk){const q=el.querySelector(".lhid");if(q)q.hidden=false;pk.remove();return}
     const b=e.target.closest(".fopt");
     if(!b)return;
     if(el._done)return;
     const ok=b.dataset.a==="1";
-    b.classList.add(ok?"good":"bad");if(!ok){const g=el.querySelector('.fopt[data-a="1"]');if(g)g.classList.add("good")}
+    b.classList.add(ok?"good":"bad");if(!ok&&c.k!=="recall"){const g=el.querySelector('.fopt[data-a="1"]');if(g)g.classList.add("good")}
     finish(el,ok);
   });
 }
 function finish(el,ok){
-  el._done=1;const c=el._c,w=c.w,wasH=isH(w);let msg="";
-  S.n++;
+  el._done=1;el.classList.add("tall");el.querySelectorAll(".hintb,.hint").forEach(x=>x.remove());const c=el._c,w=c.w,wasH=isH(w),now=Date.now(),rv=S.rev[w.id],wasDue=!wasH&&isDue(w);let msg="";
+  S.n++;const ss=sessNow(),wasM=isM(w);ss.n++;if(ok)ss.ok++;if(c.k==="learn")ss.nw++;if(wasDue&&ok)ss.rev++;
   if(ok){S.ok++;S.streak++;S.best=Math.max(S.best,S.streak);
-    if(wasH){S.hard[w.id]++;if(S.hard[w.id]>=HARD){delete S.hard[w.id];S.err[w.id]=0;S.m[w.id]=MASTER;msg='<br><b style="color:var(--ok)">🎉 Вышло из трудных! Слово выучено.</b>'}else msg=`<br>🧠 Трудное слово: <b>${S.hard[w.id]} из ${HARD}</b> верных`}
-    else S.m[w.id]=(S.m[w.id]||0)+1;
-  }else{S.streak=0;S.m[w.id]=0;
+    if(wasH){S.hard[w.id]++;if(S.hard[w.id]>=HARD){delete S.hard[w.id];S.err[w.id]=0;S.m[w.id]=MASTER;S.rev[w.id]={l:0,due:now+DAY};msg='<br><b style="color:var(--ok)">🎉 Вышло из трудных! Слово выучено.</b> 🔁 Повтор завтра.'}else msg=`<br>🧠 Трудное слово: <b>${S.hard[w.id]} из ${HARD}</b> верных`}
+    else if(wasDue){rv.l=Math.min(rv.l+1,INT.length-1);rv.due=now+INT[rv.l]*DAY;msg=`<br>🔁 <b>Помнишь!</b> Следующий повтор ${INTXT[rv.l]}.`}
+    else{S.m[w.id]=(S.m[w.id]||0)+1;if(S.m[w.id]>=MASTER&&!S.rev[w.id]){S.rev[w.id]={l:0,due:now+DAY};msg="<br>🔁 Повтор завтра."}}
+  }else{S.streak=0;S.m[w.id]=0;if(rv){delete S.rev[w.id];msg="<br>🔁 Интервал сброшен: слово снова учим. "}
     if(wasH){S.hard[w.id]=Math.max(0,S.hard[w.id]-1);msg=`<br>🧠 Трудное слово: <b>${S.hard[w.id]} из ${HARD}</b> (ошибка отнимает 1)`}
     else{S.err[w.id]=(S.err[w.id]||0)+1;
-      if(S.err[w.id]>=2){S.hard[w.id]=0;msg=`<br>🧠 <b>Вторая ошибка: слово ушло в «Трудные».</b> Чтобы оно вышло, ответь верно ${HARD} раз.`}
-      else msg="<br>Ещё одна ошибка в этом слове, и оно уйдёт в «Трудные»."}
+      if(S.err[w.id]>=2){S.hard[w.id]=0;msg+=`<br>🧠 <b>Вторая ошибка: слово ушло в «Трудные».</b> Чтобы оно вышло, ответь верно ${HARD} раз.`}
+      else msg+="<br>Ещё одна ошибка в этом слове, и оно уйдёт в «Трудные»."}
     retry.push({due:fN+4,c:quizFor(w)})}
+  if(!wasM&&isM(w))ss.lrn++;if(!wasH&&isH(w))ss.toH++;
+  let sumEl=null;
+  if(ss.n>=SESS){ss.today=(ss.today||0)+1;const sc={k:"summary",s:{...ss}};ss.n=ss.ok=ss.nw=ss.lrn=ss.rev=ss.toH=0;
+    sumEl=document.createElement("section");sumEl.className="fc c4";sumEl.innerHTML=cardHTML(sc);sumEl._c=sc;sumEl._say="";el.after(sumEl);bindCard(sumEl);io.observe(sumEl)}
   save();bar();
   const sb=el.querySelector(".say");if(sb){sb.hidden=false;if(S.snd)say(el._say,true)}
   if(c.k==="learn"){const em=el.querySelector(".emo");em.textContent=w.e;em.style.animation="none";void em.offsetWidth;em.style.animation="pop .5s both"}
   const head=c.k==="tr"||c.k==="learn"?`<b>${deHTML(w)}</b> = ${esc(w.ru)}`:`${w.e} <b>${deHTML(w)}</b> = ${esc(w.ru)}`;
-  el.querySelector(".fexp").innerHTML=`<div class="note">${ok?"Да! ":"Запомни: "}${head}<br>${w.n}${c.k==="learn"&&sepInfo(w)?"<br>"+sepInfo(w):""}${!wasH&&ok&&isM(w)?'<br><b style="color:var(--ok)">✓ Выучено!</b>':""}${msg}</div>`;
+  el.querySelector(".fexp").innerHTML=`<div class="note">${ok?"Да! ":"Запомни: "}${head}<br>${w.n}${c.k==="learn"&&sepInfo(w)?"<br>"+sepInfo(w):""}${!wasH&&!wasDue&&ok&&isM(w)?'<br><b style="color:var(--ok)">✓ Выучено!</b>':""}${msg}${(c.k==="learn"||!ok||wasH)&&MN[w.de]?`<br>💡 ${esc(MN[w.de])}`:""}</div>${exHTML(w)}`;
   if(ok&&c.k!=="learn")setTimeout(()=>{const n=el.nextElementSibling;if(n)n.scrollIntoView({behavior:"smooth"})},S.snd?2600:1800);
 }
 function bar(){const T=byTopic(),n=T.filter(isM).length,nh=hardW().length,nf=favW().length;
   $("#fscore").textContent=`🔥 ${S.streak}`;
-  const fm=$("#fmast");fm.textContent=S.mode==="hard"?`🧠 осталось ${nh}`:S.mode==="fav"?`⭐ ${favW().filter(isM).length}/${nf}`:`📚 ${n}/${T.length}`;fm.classList.toggle("done",S.mode==="learn"&&n>=T.length);
+  const fm=$("#fmast");fm.textContent=S.mode==="hard"?`🧠 осталось ${nh}`:S.mode==="rev"?`🔁 осталось ${dueW().length}`:S.mode==="listen"?`🎧 ${seenW().length}`:S.mode==="fav"?`⭐ ${favW().filter(isM).length}/${nf}`:`📚 ${n}/${T.length}`;fm.classList.toggle("done",S.mode==="learn"&&n>=T.length);
   const ph=$("#fhard");ph.textContent=`🧠 ${nh}`;ph.classList.toggle("on",S.mode==="hard");
+  const nd=dueW().length,pr=$("#frev");pr.textContent=`🔁 ${nd}`;pr.classList.toggle("on",S.mode==="rev");pr.classList.toggle("due",nd>0&&S.mode!=="rev");
   const pf=$("#ffav");pf.textContent=`⭐ ${nf}`;pf.classList.toggle("on",S.mode==="fav");
-  const B=S.mode==="learn"?batchW():[];
-  $("#mbar").style.width=B.length?B.reduce((s,w)=>s+(isM(w)||isH(w)?MASTER:Math.min(MASTER,S.m[w.id]||0)),0)/(B.length*MASTER)*100+"%":"0";
+  const ss=sessNow();$("#mbar").style.width=ss.n/SESS*100+"%";$("#sessl").textContent=`сессия ${ss.n}/${SESS}`;
   $("#snd").textContent=S.snd?"🔊":"🔇"}
 
 // ===== озвучка =====
@@ -442,7 +733,7 @@ function say(t,fromTap){
 // ===== список =====
 function renderList(){
   const nh=hardW().length,nf=favW().length;
-  $("#modes").innerHTML=[["learn","📚 Учить по порциям"],["hard",`🧠 Трудные (${nh})`],["fav",`⭐ Избранное (${nf})`]].map(([k,l])=>`<button class="topic" data-mode="${k}" aria-pressed="${S.mode===k}">${esc(l)}</button>`).join("");
+  $("#modes").innerHTML=[["learn","📚 Учить по порциям"],["rev",`🔁 Повтор сегодня (${dueW().length})`],["hard",`🧠 Трудные (${nh})`],["fav",`⭐ Избранное (${nf})`],["listen","🎧 На слух"]].map(([k,l])=>`<button class="topic" data-mode="${k}" aria-pressed="${S.mode===k}">${esc(l)}</button>`).join("");
   $("#topics").innerHTML=[["all","Все темы"],...CATS.map(c=>[c[0],c[1].split(" ·")[0]])].map(([k,l])=>`<button class="topic" data-k="${k}" aria-pressed="${S.mode==="learn"&&S.topic===k}">${esc(l)}</button>`).join("");
   const row=w=>`<div class="wi${isM(w)?" m":""}${isH(w)?" h":""}"><span class="e">${w.e}</span><div><b>${deHTML(w)}</b><small>${esc(w.ru)}${isH(w)?` · 🧠 ${S.hard[w.id]}/${HARD}`:""}</small></div><button class="s st" data-id="${esc(w.id)}" aria-label="Избранное">${starTxt(w.id)}</button>${isM(w)?'<span class="ck">✓</span>':`<button class="s" data-say="${esc(w.id)}" aria-label="Послушать">🔊</button>`}</div>`;
   const hs=hardW(),fs=favW();
@@ -461,7 +752,9 @@ $("#toList").onclick=()=>{renderList();document.body.classList.add("list");windo
 $("#toFeed").onclick=()=>{document.body.classList.remove("list");feed.focus()};
 $("#fhard").onclick=()=>setMode(S.mode==="hard"?"learn":"hard");
 $("#ffav").onclick=()=>setMode(S.mode==="fav"?"learn":"fav");
-$("#reset").onclick=e=>{const b=e.target;if(b.dataset.c){S={ok:0,n:0,streak:0,best:0,m:{},seen:[],topic:"all",snd:S.snd,done:{},mode:"learn",err:{},hard:{},fav:S.fav,batch:null,bn:0};save();renderList();restart();b.textContent="Сбросить прогресс";delete b.dataset.c}else{b.dataset.c=1;b.textContent="Точно сбросить? (избранное останется)"}};
+$("#frev").onclick=()=>setMode(S.mode==="rev"?"learn":"rev");
+setInterval(()=>{if(!document.hidden)bar()},60000);
+$("#reset").onclick=e=>{const b=e.target;if(b.dataset.c){S={ok:0,n:0,streak:0,best:0,m:{},seen:[],topic:"all",snd:S.snd,done:{},mode:"learn",err:{},hard:{},fav:S.fav,batch:null,bn:0,rev:{}};save();renderList();restart();b.textContent="Сбросить прогресс";delete b.dataset.c}else{b.dataset.c=1;b.textContent="Точно сбросить? (избранное останется)"}};
 $("#snd").onclick=()=>{S.snd=!S.snd;save();bar();if(S.snd)say("Los geht's!",true)};
 const goNext=d=>feed.scrollBy({top:d*feed.clientHeight,behavior:"smooth"});
 document.addEventListener("keydown",e=>{if(document.body.classList.contains("list"))return;if(e.key==="ArrowDown"||e.key==="PageDown"){e.preventDefault();goNext(1)}if(e.key==="ArrowUp"||e.key==="PageUp"){e.preventDefault();goNext(-1)}});
