@@ -49,11 +49,11 @@ ol{padding-left:20px;margin:6px 0}li{margin:4px 0}
 </div>
 <script>
 {
-const KEYS=["praefix-v1","wort-v1"];
+const KEYS=["praefix-v2","praefix-v1","wort-v1"];
 const get=k=>{try{return JSON.parse(localStorage.getItem(k))||null}catch(e){return null}};
 const cnt=s=>s&&s.m?Object.keys(s.m).filter(k=>s.m[k]>=2&&!(s.hard&&k in s.hard)).length:0;
-const p=get("praefix-v1"),w=get("wort-v1");
-document.getElementById("pp").textContent=p?`выучено ${cnt(p)} · верных ответов ${p.ok||0}`:"ещё не начато";
+const p=get("praefix-v2"),w=get("wort-v1");
+document.getElementById("pp").textContent=p&&p.sum?`🧩 приставок ${p.sum.pre}/${p.sum.preT} · 🔤 глаголов ${p.sum.verb}/${p.sum.verbT}${(()=>{const n=Object.values(p.it||{}).filter(s=>s.lv>=5&&s.rd<=Date.now()).length;return n?` · 🔁 на повтор ${n}`:""})()}`:"логика приставок + повтор вразнобой";
 document.getElementById("pw").textContent=w?`выучено ${cnt(w)} из 165 · 🧠 трудных ${Object.keys(w.hard||{}).length} · ⭐ ${Object.keys(w.fav||{}).length}${(()=>{const n=Object.keys(w.rev||{}).filter(k=>w.rev[k].due<=Date.now()&&(w.m[k]||0)>=2).length;return n?` · 🔁 на повтор ${n}`:""})()}`:"ещё не начато";
 let dp=null;const ib=document.getElementById("install");
 addEventListener("beforeinstallprompt",e=>{e.preventDefault();dp=e;ib.hidden=false});

@@ -618,7 +618,7 @@ function nextCard(){
     if(prev)return {k:"batch",n:S.bn-1,cnt:prev};
   }
   const fresh=B.filter(w=>!S.seen.includes(w.id)),unm=B.filter(w=>S.seen.includes(w.id)&&!isM(w)&&!isH(w)&&!retry.some(x=>x.c.w.id===w.id));
-  if(fresh.length&&(unm.length<4||fN%3===1)){const w=fresh[0];S.seen.push(w.id);save();retry.push({due:fN+3,c:quizFor(w)});return {k:"learn",w}}
+  if(fresh.length&&(unm.length<4||fN%3===1)){const w=fresh[0];S.seen.push(w.id);save();return {k:"learn",w}}
   if(unm.length)return quizFor(pick(notLast(unm)));
   const any=B.filter(w=>!isM(w)&&!isH(w));if(any.length)return quizFor(pick(notLast(any)));
   if(H.length)return quizFor(pick(notLast(H)));
@@ -645,10 +645,22 @@ function cardHTML(c){
 }
 const feed=$("#feed");
 const starTxt=id=>S.fav[id]?"⭐":"☆";
-function addCards(n){for(let j=0;j<n;j++){const c=nextCard();if(c.w)lastId=c.w.id;const el=document.createElement("section");el.className="fc c"+(col++%5);el.innerHTML=cardHTML(c)+(c.w?`<button class="star" data-id="${esc(c.w.id)}" aria-label="В избранное">${starTxt(c.w.id)}</button>`:"");el._c=c;el._say=c.w?speakText(c.w):c.k==="done"||c.k==="batch"?"Super!":"";el._t=Date.now();feed.appendChild(el);bindCard(el);io.observe(el)}}
+// Повтор вразброс: слово возвращается через несколько других карточек, и не один раз
+function schedule(w,el,gaps){
+  retry=retry.filter(x=>x.c.w.id!==w.id);
+  const kids=[...feed.children],i=kids.indexOf(el);
+  kids.slice(i+1).forEach(k=>{if(k._c.w&&k._c.w.id===w.id&&!k._played)k.remove()});
+  const ks=[...feed.children];
+  gaps.forEach(g=>{let t=i+g;
+    while(t<ks.length&&((ks[t]&&ks[t]._c.w&&ks[t]._c.w.id===w.id)||(ks[t-1]&&ks[t-1]._c.w&&ks[t-1]._c.w.id===w.id)))t++;
+    const c=quizFor(w);
+    if(t<ks.length){feed.insertBefore(mkCard(c),ks[t])}else retry.push({due:fN+(t-ks.length)+1,c})});
+}
+function addCards(n){for(let j=0;j<n;j++){const c=nextCard();if(c.w)lastId=c.w.id;feed.appendChild(mkCard(c))}}
+function mkCard(c){{const el=document.createElement("section");el.className="fc c"+(col++%5);el.innerHTML=cardHTML(c)+(c.w?`<button class="star" data-id="${esc(c.w.id)}" aria-label="В избранное">${starTxt(c.w.id)}</button>`:"");el._c=c;el._say=c.w?speakText(c.w):c.k==="done"||c.k==="batch"?"Super!":"";el._t=Date.now();bindCard(el);io.observe(el);return el}}
 const io=new IntersectionObserver(es=>es.forEach(e=>{if(!e.isIntersecting||(e.intersectionRatio<.6&&e.intersectionRect.height<feed.clientHeight*.55))return;const el=e.target;
   if(!el._played){el._played=1;el.classList.add("live");const b=el.querySelector(".say");if((S.snd||el._c.k==="listen")&&b&&!b.hidden)setTimeout(()=>say(el._say),250)}
-  if([...feed.children].indexOf(el)>feed.children.length-4)addCards(6)}),{root:feed,threshold:[0,.2,.4,.6,.8]});
+  if([...feed.children].indexOf(el)>feed.children.length-3)addCards(4)}),{root:feed,threshold:[0,.2,.4,.6,.8]});
 function toggleFav(id){if(S.fav[id])delete S.fav[id];else S.fav[id]=1;save();document.querySelectorAll(".star").forEach(s=>{if(s.dataset.id===id)s.textContent=starTxt(id)});bar()}
 function bindCard(el){
   el.addEventListener("click",e=>{
@@ -681,7 +693,8 @@ function finish(el,ok){
     else{S.err[w.id]=(S.err[w.id]||0)+1;
       if(S.err[w.id]>=2){S.hard[w.id]=0;msg+=`<br>🧠 <b>Вторая ошибка: слово ушло в «Трудные».</b> Чтобы оно вышло, ответь верно ${HARD} раз.`}
       else msg+="<br>Ещё одна ошибка в этом слове, и оно уйдёт в «Трудные»."}
-    retry.push({due:fN+4,c:quizFor(w)})}
+  }
+  if(!ok)schedule(w,el,[3,7,13]);else if(c.k==="learn")schedule(w,el,[3,8]);
   if(!wasM&&isM(w))ss.lrn++;if(!wasH&&isH(w))ss.toH++;
   let sumEl=null;
   if(ss.n>=SESS){ss.today=(ss.today||0)+1;const sc={k:"summary",s:{...ss}};ss.n=ss.ok=ss.nw=ss.lrn=ss.rev=ss.toH=0;
@@ -747,7 +760,7 @@ $("#groups").addEventListener("click",e=>{const st=e.target.closest(".st");if(st
 function setMode(m){S.mode=m;save();restart();document.body.classList.remove("list");feed.focus()}
 $("#modes").addEventListener("click",e=>{const b=e.target.closest("[data-mode]");if(b)setMode(b.dataset.mode)});
 $("#topics").addEventListener("click",e=>{const b=e.target.closest(".topic");if(!b)return;if(S.topic!==b.dataset.k){S.topic=b.dataset.k;S.batch=[]}setMode("learn")});
-function restart(){feed.innerHTML="";retry=[];fN=0;lastId=null;bar();addCards(8);feed.scrollTop=0}
+function restart(){feed.innerHTML="";retry=[];fN=0;lastId=null;bar();addCards(5);feed.scrollTop=0}
 $("#toList").onclick=()=>{renderList();document.body.classList.add("list");window.scrollTo(0,0)};
 $("#toFeed").onclick=()=>{document.body.classList.remove("list");feed.focus()};
 $("#fhard").onclick=()=>setMode(S.mode==="hard"?"learn":"hard");
@@ -758,7 +771,7 @@ $("#reset").onclick=e=>{const b=e.target;if(b.dataset.c){S={ok:0,n:0,streak:0,be
 $("#snd").onclick=()=>{S.snd=!S.snd;save();bar();if(S.snd)say("Los geht's!",true)};
 const goNext=d=>feed.scrollBy({top:d*feed.clientHeight,behavior:"smooth"});
 document.addEventListener("keydown",e=>{if(document.body.classList.contains("list"))return;if(e.key==="ArrowDown"||e.key==="PageDown"){e.preventDefault();goNext(1)}if(e.key==="ArrowUp"||e.key==="PageUp"){e.preventDefault();goNext(-1)}});
-bar();addCards(8);feed.focus();
+bar();addCards(5);feed.focus();
 }
 </script>
 <script src="app.js"></script>
