@@ -108,7 +108,7 @@ h1{font-size:clamp(28px,6vw,40px);line-height:1.05;font-weight:800}
 <div id="feed" tabindex="-1"></div>
 <div class="wrap">
   <div class="top"><h1>Все слова</h1><button class="btn" id="toFeed">← В ленту</button></div>
-  <p class="small" style="margin:0">Новые слова идут порциями по 12. Слово выучено после 2 верных ответов. Если ошибся в слове 2 раза, оно уходит в «🧠 Трудные», и выйти оттуда можно только после 5 верных ответов. Выученные слова возвращаются на «🔁 Повтор» завтра, через 3 дня, через неделю, 2 недели и месяц. ☆ добавляет слово в избранное.</p>
+  <p class="small" style="margin:0">Новые слова идут порциями по 12. Слово выучено после 2 верных ответов. Если слово знаешь точно, жми «✅ Знаю 100%», и оно вернётся только на проверку через неделю. Нажми на любое немецкое слово в пояснениях или примерах, чтобы увидеть перевод и услышать его. Если ошибся в слове 2 раза, оно уходит в «🧠 Трудные», и выйти оттуда можно только после 5 верных ответов. Выученные слова возвращаются на «🔁 Повтор» завтра, через 3 дня, через неделю, 2 недели и месяц. ☆ добавляет слово в избранное.</p>
   <div class="topics" id="modes"></div>
   <p class="small" style="margin:0">Тема для обучения по порциям:</p>
   <div class="topics" id="topics"></div>
@@ -294,6 +294,8 @@ und|и|➕|zwei Kaffee und ein Stück Torte.`]
 ];
 const W=[];CATS.forEach(([c,_,s])=>s.trim().split("\n").forEach(l=>{const [de,ru,e,n]=l.split("|");W.push({c,de,ru,e,n,id:c+":"+de})}));
 const CN=Object.fromEntries(CATS.map(c=>[c[0],c[1]]));
+{const g=window.GL=window.GL||{};W.forEach(w=>{const parts=w.de.replace(/[?…]/g,"").split(/\s*\/\s*/);parts.forEach(x=>{x=x.trim();const m=x.match(/^(der|die|das) (\S+)$/);const k=(m?m[2]:x).toLowerCase();
+  if(k&&!/\s/.test(k)){const t=m?`${w.ru} (${m[1]} ${m[2]})`:w.ru;if(!g[k])g[k]=t}else if(k&&!g[k])g[k]=w.ru})});}
 // фразы-примеры: слово|фраза|перевод
 const EXS=`Wer?|Wer kommt mit?|Кто идёт с нами?
 Was?|Was machst du heute?|Что ты делаешь сегодня?
@@ -554,7 +556,7 @@ const esc=s=>String(s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;"
 const shuf=a=>{a=a.slice();for(let i=a.length-1;i>0;i--){const j=Math.random()*(i+1)|0;[a[i],a[j]]=[a[j],a[i]]}return a};
 const pick=a=>a[Math.random()*a.length|0];
 const deHTML=w=>{const a=ART(w);return a?`<span class="art ${a.a}">${a.a}</span> ${esc(a.w)}${a.pl?' <small class="small">(мн.ч.)</small>':""}`:esc(w.de)};
-const exHTML=w=>{const e=EX[w.de];return e?`<div class="exm"><button class="sayx" data-t="${esc(e.d)}" aria-label="Послушать фразу">🔊</button><div><b>${esc(e.d)}</b><span>${esc(e.r)}</span></div></div>`:""};
+const exHTML=w=>{const e=EX[w.de];return e?`<div class="exm"><button class="sayx" data-t="${esc(e.d)}" aria-label="Послушать фразу">🔊</button><div><b class="tw">${esc(e.d)}</b><span>${esc(e.r)}</span></div></div>`:""};
 const hintBtn=w=>isH(w)&&MN[w.de]?`<div class="lbtns"><button class="know hintb">💡 Подсказка</button></div><div class="hint" hidden>💡 ${esc(MN[w.de])}</div>`:"";
 const speakText=w=>w.de.replace(/\s*…\s*/g," ").replace(/ \/ /g,", ").replace(/\s+\?/,"?").trim();
 
@@ -636,12 +638,12 @@ function cardHTML(c){
   if(c.k==="empty")return c.t==="hard"?`<div class="fi party"><div class="emo">🧠</div><div class="word">Трудных слов нет</div><div class="note">Сюда попадает слово, если ошибся в нём 2 раза. Чтобы оно вышло отсюда, нужно ответить верно ${HARD} раз.</div><div class="lbtns"><button class="know" data-mode="learn">📚 Учить дальше</button></div></div>`
     :`<div class="fi"><div class="emo">⭐</div><div class="word">Избранное пустое</div><div class="note">Нажми ☆ в углу любой карточки или в «Списке», и слово попадёт сюда.</div><div class="lbtns"><button class="know" data-mode="learn">📚 Учить дальше</button></div></div>`;
   const w=c.w,a=ART(w);
-  if(c.k==="learn"){const o=opts3(w,"ru");return `<div class="fi"><span class="tag">новое слово${S.mode==="learn"&&S.bn?" · порция "+S.bn:""} · угадай</span><div class="emo">🤔</div><div class="word">${deHTML(w)}</div><div class="lbtns"><button class="say" aria-label="Послушать">🔊</button></div><div class="fopts g2">${o.map(x=>`<button class="fopt" data-a="${x===w?1:0}">${esc(x.ru)}</button>`).join("")}</div><div class="fexp"></div></div>${fN<=1?'<div class="swipe">выбери ответ, потом листай вверх ↑</div>':""}`}
-  if(c.k==="recall")return `<div class="fi"><span class="tag">🗣️ скажи вслух по-немецки${hTag(w)}</span><div class="emo">${w.e}</div><div class="q">${esc(w.ru)}</div>${a?'<div class="qs">с артиклем: der, die или das?</div>':""}<div class="rv" hidden><div class="word" style="margin-top:14px">${deHTML(w)}</div></div>${hintBtn(w)}<div class="lbtns"><button class="know reveal">👀 Показать ответ</button></div><div class="fopts g2 rbtn" hidden><button class="fopt" data-a="1">✅ Сказал верно</button><button class="fopt" data-a="0">❌ Не вспомнил</button></div><div class="fexp"></div><div class="lbtns"><button class="say" hidden aria-label="Послушать">🔊</button></div></div>`;
-  if(c.k==="listen"){const o=opts3(w,"ru");return `<div class="fi"><span class="tag">🎧 на слух: что звучит?${hTag(w)}</span><div class="emo">🎧</div><div class="lbtns"><button class="say big" aria-label="Послушать">🔊 Послушать</button></div><div class="q lhid" hidden>${deHTML(w)}</div><div class="fopts g2">${o.map(x=>`<button class="fopt" data-a="${x===w?1:0}">${esc(x.ru)}</button>`).join("")}</div>${hintBtn(w)}<div class="fexp"></div><div class="lbtns"><button class="know peek">🙈 Не слышно? Показать слово</button></div></div>`}
-  if(c.k==="tr"){const o=opts3(w,"ru");return `<div class="fi"><span class="tag">что это значит?${hTag(w)}</span><div class="q">${deHTML(w)}</div><div class="lbtns"><button class="say" aria-label="Послушать">🔊</button></div>${hintBtn(w)}<div class="fopts g2">${o.map(x=>`<button class="fopt" data-a="${x===w?1:0}">${esc(x.ru)}</button>`).join("")}</div><div class="fexp"></div></div>`}
-  if(c.k==="back"){const o=opts3(w,"de");return `<div class="fi"><span class="tag">как по-немецки?${hTag(w)}</span><div class="emo">${w.e}</div><div class="q">${esc(w.ru)}</div>${hintBtn(w)}<div class="fopts g2">${o.map(x=>`<button class="fopt" data-a="${x===w?1:0}">${esc(x.de)}</button>`).join("")}</div><div class="fexp"></div><div class="lbtns"><button class="say" aria-label="Послушать" hidden>🔊</button></div></div>`}
-  if(c.k==="art")return `<div class="fi"><span class="tag">какой артикль?${hTag(w)}</span><div class="emo">${w.e}</div><div class="q">___ ${esc(a.w)}</div><div class="qs">${esc(w.ru)}</div>${hintBtn(w)}<div class="fopts row3">${["der","die","das"].map(x=>`<button class="fopt ${x}" data-a="${x===a.a?1:0}">${x}</button>`).join("")}</div><div class="fexp"></div><div class="lbtns"><button class="say" aria-label="Послушать" hidden>🔊</button></div></div>`;
+  if(c.k==="learn"){const o=opts3(w,"ru");return `<div class="fi"><span class="tag">новое слово${S.mode==="learn"&&S.bn?" · порция "+S.bn:""} · угадай</span><div class="emo">🤔</div><div class="word">${deHTML(w)}</div><div class="lbtns"><button class="say" aria-label="Послушать">🔊</button></div><div class="fopts g2">${o.map(x=>`<button class="fopt" data-a="${x===w?1:0}">${esc(x.ru)}</button>`).join("")}</div><div class="lbtns kb"><button class="know k100">✅ Знаю 100%</button></div><div class="fexp"></div></div>${fN<=1?'<div class="swipe">выбери ответ, потом листай вверх ↑</div>':""}`}
+  if(c.k==="recall")return `<div class="fi"><span class="tag">🗣️ скажи вслух по-немецки${hTag(w)}</span><div class="emo">${w.e}</div><div class="q">${esc(w.ru)}</div>${a?'<div class="qs">с артиклем: der, die или das?</div>':""}<div class="rv" hidden><div class="word" style="margin-top:14px">${deHTML(w)}</div></div>${hintBtn(w)}<div class="lbtns"><button class="know reveal">👀 Показать ответ</button></div><div class="fopts g2 rbtn" hidden><button class="fopt" data-a="1">✅ Сказал верно</button><button class="fopt" data-a="0">❌ Не вспомнил</button></div><div class="lbtns kb"><button class="know k100">✅ Знаю 100%</button></div><div class="fexp"></div><div class="lbtns"><button class="say" hidden aria-label="Послушать">🔊</button></div></div>`;
+  if(c.k==="listen"){const o=opts3(w,"ru");return `<div class="fi"><span class="tag">🎧 на слух: что звучит?${hTag(w)}</span><div class="emo">🎧</div><div class="lbtns"><button class="say big" aria-label="Послушать">🔊 Послушать</button></div><div class="q lhid" hidden>${deHTML(w)}</div><div class="fopts g2">${o.map(x=>`<button class="fopt" data-a="${x===w?1:0}">${esc(x.ru)}</button>`).join("")}</div>${hintBtn(w)}<div class="lbtns kb"><button class="know k100">✅ Знаю 100%</button></div><div class="fexp"></div><div class="lbtns"><button class="know peek">🙈 Не слышно? Показать слово</button></div></div>`}
+  if(c.k==="tr"){const o=opts3(w,"ru");return `<div class="fi"><span class="tag">что это значит?${hTag(w)}</span><div class="q">${deHTML(w)}</div><div class="lbtns"><button class="say" aria-label="Послушать">🔊</button></div>${hintBtn(w)}<div class="fopts g2">${o.map(x=>`<button class="fopt" data-a="${x===w?1:0}">${esc(x.ru)}</button>`).join("")}</div><div class="lbtns kb"><button class="know k100">✅ Знаю 100%</button></div><div class="fexp"></div></div>`}
+  if(c.k==="back"){const o=opts3(w,"de");return `<div class="fi"><span class="tag">как по-немецки?${hTag(w)}</span><div class="emo">${w.e}</div><div class="q">${esc(w.ru)}</div>${hintBtn(w)}<div class="fopts g2">${o.map(x=>`<button class="fopt" data-a="${x===w?1:0}">${esc(x.de)}</button>`).join("")}</div><div class="lbtns kb"><button class="know k100">✅ Знаю 100%</button></div><div class="fexp"></div><div class="lbtns"><button class="say" aria-label="Послушать" hidden>🔊</button></div></div>`}
+  if(c.k==="art")return `<div class="fi"><span class="tag">какой артикль?${hTag(w)}</span><div class="emo">${w.e}</div><div class="q">___ ${esc(a.w)}</div><div class="qs">${esc(w.ru)}</div>${hintBtn(w)}<div class="fopts row3">${["der","die","das"].map(x=>`<button class="fopt ${x}" data-a="${x===a.a?1:0}">${x}</button>`).join("")}</div><div class="lbtns kb"><button class="know k100">✅ Знаю 100%</button></div><div class="fexp"></div><div class="lbtns"><button class="say" aria-label="Послушать" hidden>🔊</button></div></div>`;
 }
 const feed=$("#feed");
 const starTxt=id=>S.fav[id]?"⭐":"☆";
@@ -673,6 +675,7 @@ function bindCard(el){
     const rv=e.target.closest(".reveal");if(rv){el.querySelector(".rv").hidden=false;el.querySelector(".rbtn").hidden=false;rv.remove();say(el._say,true);return}
     const ss=e.target.closest("[data-sess]");if(ss){if(ss.dataset.sess==="more"){const n=el.nextElementSibling;if(n)n.scrollIntoView({behavior:"smooth"})}else{el.querySelector(".fi").innerHTML=`<div class="emo">👋</div><div class="word">До встречи!</div><div class="note">Прогресс сохранён. Загляни через пару часов: короткая сессия днём и вечером работает лучше всего.${dueW().length?"":" Новые слова на повтор появятся завтра."}</div>`}return}
     const pk=e.target.closest(".peek");if(pk){const q=el.querySelector(".lhid");if(q)q.hidden=false;pk.remove();return}
+    if(e.target.closest(".k100")){if(el._done)return;know100(el);return}
     const b=e.target.closest(".fopt");
     if(!b)return;
     if(el._done)return;
@@ -681,8 +684,14 @@ function bindCard(el){
     finish(el,ok);
   });
 }
+function know100(el){const w=el._c.w;el._done=1;S.m[w.id]=MASTER;delete S.hard[w.id];S.err[w.id]=0;S.rev[w.id]={l:2,due:Date.now()+INT[2]*DAY};if(!S.seen.includes(w.id))S.seen.push(w.id);
+  retry=retry.filter(x=>x.c.w.id!==w.id);[...feed.children].forEach(k=>{if(k!==el&&k._c&&k._c.w&&k._c.w.id===w.id&&!k._played)k.remove()});save();bar();
+  el.querySelectorAll(".kb,.hintb,.hint,.reveal,.peek").forEach(x=>x.remove());
+  el.querySelector(".fexp").innerHTML=`<div class="note">✓ <b>${deHTML(w)}</b> = ${esc(w.ru)} отмечено как выученное. Проверю через неделю.</div>${exHTML(w)}`;
+  const sb=el.querySelector(".say");if(sb)sb.hidden=false;
+  setTimeout(()=>{const n=el.nextElementSibling;if(n)n.scrollIntoView({behavior:"smooth"})},900)}
 function finish(el,ok){
-  el._done=1;el.classList.add("tall");el.querySelectorAll(".hintb,.hint").forEach(x=>x.remove());const c=el._c,w=c.w,wasH=isH(w),now=Date.now(),rv=S.rev[w.id],wasDue=!wasH&&isDue(w);let msg="";
+  el._done=1;el.classList.add("tall");el.querySelectorAll(".hintb,.hint,.kb").forEach(x=>x.remove());el.querySelectorAll(".fopts").forEach(x=>x.classList.add("tw"));const c=el._c,w=c.w,wasH=isH(w),now=Date.now(),rv=S.rev[w.id],wasDue=!wasH&&isDue(w);let msg="";
   S.n++;const ss=sessNow(),wasM=isM(w);ss.n++;if(ok)ss.ok++;if(c.k==="learn")ss.nw++;if(wasDue&&ok)ss.rev++;
   if(ok){S.ok++;S.streak++;S.best=Math.max(S.best,S.streak);
     if(wasH){S.hard[w.id]++;if(S.hard[w.id]>=HARD){delete S.hard[w.id];S.err[w.id]=0;S.m[w.id]=MASTER;S.rev[w.id]={l:0,due:now+DAY};msg='<br><b style="color:var(--ok)">🎉 Вышло из трудных! Слово выучено.</b> 🔁 Повтор завтра.'}else msg=`<br>🧠 Трудное слово: <b>${S.hard[w.id]} из ${HARD}</b> верных`}
@@ -703,16 +712,18 @@ function finish(el,ok){
   const sb=el.querySelector(".say");if(sb){sb.hidden=false;if(S.snd)say(el._say,true)}
   if(c.k==="learn"){const em=el.querySelector(".emo");em.textContent=w.e;em.style.animation="none";void em.offsetWidth;em.style.animation="pop .5s both"}
   const head=c.k==="tr"||c.k==="learn"?`<b>${deHTML(w)}</b> = ${esc(w.ru)}`:`${w.e} <b>${deHTML(w)}</b> = ${esc(w.ru)}`;
-  el.querySelector(".fexp").innerHTML=`<div class="note">${ok?"Да! ":"Запомни: "}${head}<br>${w.n}${c.k==="learn"&&sepInfo(w)?"<br>"+sepInfo(w):""}${!wasH&&!wasDue&&ok&&isM(w)?'<br><b style="color:var(--ok)">✓ Выучено!</b>':""}${msg}${(c.k==="learn"||!ok||wasH)&&MN[w.de]?`<br>💡 ${esc(MN[w.de])}`:""}</div>${exHTML(w)}`;
+  el.querySelector(".fexp").innerHTML=`<div class="note tw">${ok?"Да! ":"Запомни: "}${head}<br>${w.n}${c.k==="learn"&&sepInfo(w)?"<br>"+sepInfo(w):""}${!wasH&&!wasDue&&ok&&isM(w)?'<br><b style="color:var(--ok)">✓ Выучено!</b>':""}${msg}${(c.k==="learn"||!ok||wasH)&&MN[w.de]?`<br>💡 ${esc(MN[w.de])}`:""}</div>${exHTML(w)}`;
   if(ok&&c.k!=="learn")setTimeout(()=>{const n=el.nextElementSibling;if(n)n.scrollIntoView({behavior:"smooth"})},S.snd?2600:1800);
 }
 function bar(){const T=byTopic(),n=T.filter(isM).length,nh=hardW().length,nf=favW().length;
   $("#fscore").textContent=`🔥 ${S.streak}`;
-  const fm=$("#fmast");fm.textContent=S.mode==="hard"?`🧠 осталось ${nh}`:S.mode==="rev"?`🔁 осталось ${dueW().length}`:S.mode==="listen"?`🎧 ${seenW().length}`:S.mode==="fav"?`⭐ ${favW().filter(isM).length}/${nf}`:`📚 ${n}/${T.length}`;fm.classList.toggle("done",S.mode==="learn"&&n>=T.length);
+  const fm=$("#fmast");fm.textContent=S.mode==="hard"?`🧠 осталось ${nh}`:S.mode==="rev"?`🔁 осталось ${dueW().length}`:S.mode==="listen"?`🎧 ${seenW().length}`:S.mode==="fav"?`⭐ ${favW().filter(isM).length}/${nf}`:`✅ ${n}/${T.length}`;fm.classList.toggle("done",S.mode==="learn"&&n>=T.length);
   const ph=$("#fhard");ph.textContent=`🧠 ${nh}`;ph.classList.toggle("on",S.mode==="hard");
   const nd=dueW().length,pr=$("#frev");pr.textContent=`🔁 ${nd}`;pr.classList.toggle("on",S.mode==="rev");pr.classList.toggle("due",nd>0&&S.mode!=="rev");
   const pf=$("#ffav");pf.textContent=`⭐ ${nf}`;pf.classList.toggle("on",S.mode==="fav");
-  const ss=sessNow();$("#mbar").style.width=ss.n/SESS*100+"%";$("#sessl").textContent=`сессия ${ss.n}/${SESS}`;
+  const ss=sessNow();$("#mbar").style.width=ss.n/SESS*100+"%";
+  let left=0;T.forEach(w=>{if(isH(w))left+=HARD-(S.hard[w.id]||0);else if(!isM(w))left+=MASTER-(S.m[w.id]||0)+(S.seen.includes(w.id)?0:.5)});const mn=Math.ceil(left*7/60);
+  $("#sessl").textContent=`сессия ${ss.n}/${SESS} · выучено ${n} из ${T.length}${mn?` · осталось ~${mn} мин`:" · всё выучено"}`;
   $("#snd").textContent=S.snd?"🔊":"🔇"}
 
 // ===== озвучка =====
@@ -748,7 +759,7 @@ function renderList(){
   const nh=hardW().length,nf=favW().length;
   $("#modes").innerHTML=[["learn","📚 Учить по порциям"],["rev",`🔁 Повтор сегодня (${dueW().length})`],["hard",`🧠 Трудные (${nh})`],["fav",`⭐ Избранное (${nf})`],["listen","🎧 На слух"]].map(([k,l])=>`<button class="topic" data-mode="${k}" aria-pressed="${S.mode===k}">${esc(l)}</button>`).join("");
   $("#topics").innerHTML=[["all","Все темы"],...CATS.map(c=>[c[0],c[1].split(" ·")[0]])].map(([k,l])=>`<button class="topic" data-k="${k}" aria-pressed="${S.mode==="learn"&&S.topic===k}">${esc(l)}</button>`).join("");
-  const row=w=>`<div class="wi${isM(w)?" m":""}${isH(w)?" h":""}"><span class="e">${w.e}</span><div><b>${deHTML(w)}</b><small>${esc(w.ru)}${isH(w)?` · 🧠 ${S.hard[w.id]}/${HARD}`:""}</small></div><button class="s st" data-id="${esc(w.id)}" aria-label="Избранное">${starTxt(w.id)}</button>${isM(w)?'<span class="ck">✓</span>':`<button class="s" data-say="${esc(w.id)}" aria-label="Послушать">🔊</button>`}</div>`;
+  const row=w=>`<div class="wi${isM(w)?" m":""}${isH(w)?" h":""}"><span class="e">${w.e}</span><div><b>${deHTML(w)}</b><small>${isM(w)?'<span class="ck">✓</span> ':""}${esc(w.ru)}${isH(w)?` · 🧠 ${S.hard[w.id]}/${HARD}`:""}</small></div><button class="s st" data-id="${esc(w.id)}" aria-label="Избранное">${starTxt(w.id)}</button><button class="s" data-say="${esc(w.id)}" aria-label="Послушать">🔊</button></div>`;
   const hs=hardW(),fs=favW();
   $("#groups").innerHTML=(hs.length?`<section class="grp"><h2>🧠 Трудные<span>нужно ${HARD} верных ответов</span></h2><div class="wl">${hs.map(row).join("")}</div></section>`:"")+
     (fs.length?`<section class="grp"><h2>⭐ Избранное<span>${fs.filter(isM).length} / ${fs.length}</span></h2><div class="wl">${fs.map(row).join("")}</div></section>`:"")+
@@ -771,9 +782,11 @@ $("#reset").onclick=e=>{const b=e.target;if(b.dataset.c){S={ok:0,n:0,streak:0,be
 $("#snd").onclick=()=>{S.snd=!S.snd;save();bar();if(S.snd)say("Los geht's!",true)};
 const goNext=d=>feed.scrollBy({top:d*feed.clientHeight,behavior:"smooth"});
 document.addEventListener("keydown",e=>{if(document.body.classList.contains("list"))return;if(e.key==="ArrowDown"||e.key==="PageDown"){e.preventDefault();goNext(1)}if(e.key==="ArrowUp"||e.key==="PageUp"){e.preventDefault();goNext(-1)}});
+window.__T={W,EX,MN};
 bar();addCards(5);feed.focus();
 }
 </script>
+<script src="gloss.js"></script>
 <script src="app.js"></script>
 </body>
 </html>

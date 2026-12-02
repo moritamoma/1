@@ -1,0 +1,379 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, interactive-widget=resizes-content">
+<title>Спряжение</title>
+<link rel="manifest" href="manifest.json"><meta name="theme-color" content="#1a1917"><link rel="icon" href="icon-192.png"><link rel="apple-touch-icon" href="icon-192.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Rubik:wght@500;700;800&family=Golos+Text:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+/* Тренажёр спряжения: одна карточка на экране, правило → таблица → вопросы вразнобой → повтор через дни */
+:root{color-scheme:light dark;--bg:light-dark(#fbfaf7,#141312);--card:light-dark(#fff,#1f1d1b);--ink:light-dark(#1a1917,#f1eee9);--mute:light-dark(#4f4a43,#c2bcb2);--red:light-dark(#d1261f,#ff6b5d);--ok:light-dark(#1f7a43,#4fc27f);--okbg:light-dark(#e3f4e9,#16301f);--badbg:light-dark(#fde7e4,#3a1916);--yel:light-dark(#ffd23f,#e9b824);--line:light-dark(#e6e1d8,#34302c)}
+*{box-sizing:border-box;min-width:0}
+[hidden]{display:none!important}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 "Golos Text",system-ui,sans-serif}
+button{font-family:inherit}
+button:focus-visible,input:focus-visible{outline:3px solid var(--red);outline-offset:2px}
+.bar{position:sticky;top:0;z-index:25;display:flex;justify-content:space-between;align-items:center;gap:6px;padding:10px max(3vw,10px);background:var(--bg)}
+.bl{display:flex;gap:6px;flex-wrap:wrap}
+.pill{background:var(--card);color:var(--ink);border-radius:99px;padding:7px 11px;font:700 14px Rubik,sans-serif;box-shadow:0 2px 8px rgba(0,0,0,.12);border:0;min-height:38px;cursor:pointer;white-space:nowrap}
+.pill.on{background:var(--ink);color:var(--bg)}
+.mbar{height:5px;background:var(--line)}.mbar i{display:block;height:100%;width:0;background:var(--ok);transition:width .4s}
+#stage{min-height:calc(100vh - 70px);display:grid;place-items:start center;padding:14px max(4vw,14px) 90px}
+.cd{width:100%;max-width:560px;border-radius:24px;padding:20px 18px;text-align:center;animation:in .25s both}
+@keyframes in{from{opacity:0;transform:translateY(12px)}}
+.c0{background:light-dark(#ffd84d,#3d3210)}.c1{background:light-dark(#ffb199,#3f1f17)}.c2{background:light-dark(#9fd9ff,#122c3d)}.c3{background:light-dark(#c9b8ff,#251d40)}.c4{background:light-dark(#a8e9c0,#14301f)}
+.tag{display:inline-block;font:700 13px "Golos Text",sans-serif;background:var(--ink);color:var(--bg);border-radius:99px;padding:4px 12px;margin-bottom:10px}
+.emo{font-size:52px;line-height:1;margin-bottom:6px}
+.big{font:800 clamp(30px,8.5vw,46px)/1.08 Rubik,sans-serif;margin:2px 0 6px;overflow-wrap:anywhere}
+.mean{font:700 clamp(18px,5vw,23px)/1.3 Rubik,sans-serif}
+.sub{color:var(--mute);margin-top:4px}
+.q{font:700 clamp(21px,5.8vw,28px)/1.3 Rubik,sans-serif;margin:6px 0}
+.q .gap{display:inline-block;min-width:3.2em;border-bottom:3px solid currentColor;margin:0 2px}
+.who{display:inline-block;background:var(--card);border-radius:10px;padding:2px 10px;font:700 15px Rubik,sans-serif;margin:4px 0}
+.ru{color:var(--mute);font-size:15px;margin-top:2px}
+.box{background:var(--card);border-radius:16px;padding:12px 14px;margin-top:12px;text-align:left}
+.box h3{font:700 17px Rubik,sans-serif;margin:0 0 6px}
+.box p{margin:4px 0}
+.ex{font:700 18px/1.35 Rubik,sans-serif;margin:6px 0 0}
+.ch{color:var(--red);font-weight:800}
+table.t{width:100%;border-collapse:collapse;font:600 18px Rubik,sans-serif}
+table.t td{padding:6px 6px;border-bottom:1px solid var(--line)}
+table.t td:first-child{color:var(--mute);font:500 15px "Golos Text",sans-serif;width:38%}
+table.t tr.hl td{background:light-dark(#fff3c4,#3d3210)}
+table.t td.sx{width:44px;text-align:right}
+.sx button,.mini{border:0;background:var(--ink);color:var(--bg);border-radius:99px;width:36px;height:36px;font-size:15px;cursor:pointer}
+.opts{display:grid;gap:10px;margin-top:16px}
+.opts.g2{grid-template-columns:repeat(2,minmax(0,1fr))}
+.opt{font:700 19px Rubik,sans-serif;min-height:54px;padding:10px 12px;border-radius:16px;border:0;background:var(--card);color:var(--ink);cursor:pointer;box-shadow:0 3px 0 rgba(0,0,0,.18);overflow-wrap:anywhere}
+.opts:not(.g2) .opt{font:600 17px/1.35 "Golos Text",sans-serif;text-align:left}
+.opt.good{background:var(--okbg);color:var(--ok);outline:3px solid var(--ok)}
+.opt.bad{background:var(--badbg);color:var(--red);outline:3px solid var(--red);animation:shake .35s}
+@keyframes shake{25%{transform:translateX(-6px)}75%{transform:translateX(6px)}}
+.inrow{display:flex;gap:8px;margin-top:14px}
+.inp{flex:1;font:700 22px Rubik,sans-serif;padding:10px 14px;border-radius:14px;border:2px solid var(--ink);background:var(--card);color:var(--ink);min-height:54px;width:100%}
+.inp.good{border-color:var(--ok);color:var(--ok);background:var(--okbg)}.inp.bad{border-color:var(--red);color:var(--red);background:var(--badbg)}
+.keys{display:flex;gap:8px;justify-content:center;margin-top:10px}
+.keys button{min-width:52px;min-height:46px;border-radius:12px;border:0;background:var(--card);color:var(--ink);font:700 20px Rubik,sans-serif;box-shadow:0 2px 0 rgba(0,0,0,.15);cursor:pointer}
+.btn{border:0;background:var(--ink);color:var(--bg);border-radius:14px;min-height:50px;padding:0 20px;font:700 17px Rubik,sans-serif;cursor:pointer}
+.btn.ghost{background:var(--card);color:var(--ink);box-shadow:0 2px 0 rgba(0,0,0,.12)}
+.row{display:flex;gap:8px;justify-content:center;flex-wrap:wrap;margin-top:14px}
+.know{border:0;background:transparent;color:var(--ink);border:1.5px solid currentColor;border-radius:99px;min-height:42px;padding:0 14px;font:600 14px "Golos Text",sans-serif;cursor:pointer;opacity:.85}
+.fb{margin-top:12px;text-align:left}
+.fb .t{font:700 18px Rubik,sans-serif}
+.small{font-size:14px;color:var(--mute)}
+.lvl{display:inline-flex;gap:3px;vertical-align:1px}.lvl i{width:8px;height:8px;border-radius:50%;background:rgba(0,0,0,.18)}.lvl i.on{background:var(--ok)}
+.tiles{display:flex;flex-wrap:wrap;gap:8px;justify-content:center;margin-top:12px;min-height:50px}
+.tile{border:0;border-radius:12px;background:var(--card);color:var(--ink);font:700 18px Rubik,sans-serif;padding:8px 12px;min-height:46px;cursor:pointer;box-shadow:0 2px 0 rgba(0,0,0,.15)}
+.ans{min-height:56px;background:rgba(255,255,255,.35);border-radius:14px;padding:6px;border:2px dashed var(--mute)}
+.ftab .inp{font-size:19px;min-height:46px;padding:6px 10px}
+.ftab td{padding:4px 4px!important}
+#ref{position:fixed;inset:0;z-index:28;background:var(--bg);overflow-y:auto;padding:64px max(4vw,14px) 90px;display:none}
+#ref.on{display:block}
+#ref h2{font:800 26px Rubik,sans-serif;margin:0 0 6px}
+.rg{display:grid;grid-template-columns:repeat(auto-fill,minmax(270px,1fr));gap:10px;max-width:1100px}
+.rc{background:var(--card);border-radius:16px;padding:12px 14px}
+.rc .h{font:800 22px Rubik,sans-serif}.rc .h small{font:600 15px "Golos Text",sans-serif}
+@media(max-width:400px){.pill{padding:6px 9px;font-size:13px}}
+@media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<div class="bar"><div class="bl" style="flex-wrap:nowrap"><span class="pill" id="pL">✅ 0/0</span><span class="pill" id="pT">⏳ …</span><button class="pill" id="snd" aria-label="Автоозвучка">🔇</button></div><button class="pill" id="refBtn">📖 Правила</button></div>
+<div class="mbar"><i id="mbar"></i></div>
+<main id="stage"></main>
+<div id="ref"></div>
+<script>
+// Фразы: {форма} — что спрягаем, [глагол] — второй глагол в конце (для модальных), третье поле — типичная ошибка во втором глаголе.
+const SETS={
+strong:{key:"konj-strong-v1",title:"Сильные глаголы",emo:"💪",chP:[1,2],
+ rules:[
+ {e:"🧱",h:"Окончания у всех глаголов одни",b:`<p>Убираешь <b>-en</b> у инфинитива и добавляешь окончание:</p>
+  <table class="t"><tr><td>ich</td><td>mach<b class="ch">e</b></td></tr><tr><td>du</td><td>mach<b class="ch">st</b></td></tr><tr><td>er / sie / es</td><td>mach<b class="ch">t</b></td></tr><tr><td>wir</td><td>mach<b class="ch">en</b></td></tr><tr><td>ihr</td><td>mach<b class="ch">t</b></td></tr><tr><td>sie / Sie</td><td>mach<b class="ch">en</b></td></tr></table>
+  <p class="small">Запомни ритм: <b>e · st · t · en · t · en</b>. Он одинаковый для всех глаголов из этого раздела.</p>`,say:"ich mache, du machst, er macht, wir machen, ihr macht, sie machen"},
+ {e:"🔀",h:"Сильные глаголы: меняется гласная, но только у du и er/sie/es",b:`<p>Окончания те же. Но в корне меняется гласная, и <b>только у двух лиц: du и er/sie/es</b>. Остальные (ich, wir, ihr, sie) как в инфинитиве.</p>
+  <p><b>a → ä</b>: fahren → du f<b class="ch">ä</b>hrst, er f<b class="ch">ä</b>hrt</p>
+  <p><b>au → äu</b>: laufen → du l<b class="ch">äu</b>fst, er l<b class="ch">äu</b>ft</p>
+  <p><b>e → i</b>: geben → du g<b class="ch">i</b>bst, er g<b class="ch">i</b>bt</p>
+  <p><b>e → ie</b>: sehen → du s<b class="ch">ie</b>hst, er s<b class="ch">ie</b>ht</p>
+  <p class="small">Образ: <b>«ты» и «он» — особенные</b>, им достаётся другая гласная.</p>`,say:"du fährst, er fährt. du läufst, er läuft. du gibst, er gibt. du siehst, er sieht"},
+ {e:"⚠️",h:"Три ловушки",b:`<p>1. <b>ihr</b> гласную НЕ меняет: ihr f<b>a</b>hrt (не fährt!), ihr n<b>e</b>hmt.</p>
+  <p>2. <b>nehmen</b>: h пропадает, m удваивается: du ni<b class="ch">mm</b>st, er ni<b class="ch">mm</b>t.</p>
+  <p>3. Корень на <b>-s</b>: у du лишнее s не пишется, и du = er: du l<b>iest</b> = er l<b>iest</b>, du <b>isst</b> = er <b>isst</b>.</p>`,say:"ihr fahrt. du nimmst, er nimmt. du liest, er liest. du isst, er isst"}
+ ],
+ verbs:[
+ {inf:"fahren",ru:"ехать",grp:"a → ä",perf:"ist gefahren",tip:"a → ä только у du и er. ihr fahrt — без умлаута.",ex:["Ich {fahre} nach Berlin.|Я еду в Берлин.","Du {fährst} zu schnell.|Ты едешь слишком быстро.","Der Zug {fährt} um zehn Uhr.|Поезд отправляется в десять часов.","Wir {fahren} nach Hause.|Мы едем домой.","Ihr {fahrt} mit dem Auto.|Вы едете на машине.","Meine Eltern {fahren} in den Urlaub.|Мои родители едут в отпуск."]},
+ {inf:"schlafen",ru:"спать",grp:"a → ä",perf:"hat geschlafen",tip:"a → ä: du schläfst, er schläft.",ex:["Ich {schlafe} acht Stunden.|Я сплю восемь часов.","Du {schläfst} zu lange.|Ты спишь слишком долго.","Das Baby {schläft}.|Малыш спит.","Wir {schlafen} im Hotel.|Мы ночуем в отеле.","Ihr {schlaft} schlecht.|Вы плохо спите.","Die Kinder {schlafen} schon.|Дети уже спят."]},
+ {inf:"tragen",ru:"нести; носить (одежду)",grp:"a → ä",perf:"hat getragen",tip:"a → ä: du trägst, er trägt.",ex:["Ich {trage} die Tasche.|Я несу сумку.","Du {trägst} eine Jacke.|Ты в куртке (носишь куртку).","Er {trägt} den Koffer.|Он несёт чемодан.","Wir {tragen} die Kiste.|Мы несём ящик.","Ihr {tragt} schöne Schuhe.|На вас красивые туфли.","Die Schüler {tragen} Jeans.|Ученики носят джинсы."]},
+ {inf:"laufen",ru:"бежать; идти пешком",grp:"au → äu",perf:"ist gelaufen",tip:"au → äu: du läufst, er läuft. ihr lauft — без умлаута.",ex:["Ich {laufe} jeden Morgen.|Я бегаю каждое утро.","Du {läufst} sehr schnell.|Ты очень быстро бегаешь.","Anna {läuft} in den Park.|Анна бежит в парк.","Wir {laufen} zusammen.|Мы бегаем вместе.","Ihr {lauft} zur Schule.|Вы идёте в школу пешком.","Die Kinder {laufen} im Garten.|Дети бегают в саду."]},
+ {inf:"geben",ru:"давать",grp:"e → i",perf:"hat gegeben",tip:"e → i: du gibst, er gibt.",ex:["Ich {gebe} dir das Geld.|Я даю тебе деньги.","Du {gibst} mir das Buch.|Ты даёшь мне книгу.","Der Lehrer {gibt} uns Hausaufgaben.|Учитель задаёт нам домашнее задание.","Wir {geben} eine Party.|Мы устраиваем вечеринку.","Ihr {gebt} mir die Hand.|Вы подаёте мне руку.","Die Eltern {geben} dem Kind Wasser.|Родители дают ребёнку воду."]},
+ {inf:"sprechen",ru:"говорить",grp:"e → i",perf:"hat gesprochen",tip:"e → i: du sprichst, er spricht.",ex:["Ich {spreche} ein bisschen Deutsch.|Я немного говорю по-немецки.","Du {sprichst} sehr gut Deutsch.|Ты очень хорошо говоришь по-немецки.","Er {spricht} mit dem Lehrer.|Он говорит с учителем.","Wir {sprechen} Russisch.|Мы говорим по-русски.","Ihr {sprecht} zu laut.|Вы говорите слишком громко.","Die Schüler {sprechen} über den Film.|Ученики говорят о фильме."]},
+ {inf:"nehmen",ru:"брать",grp:"e → i (+mm)",perf:"hat genommen",tip:"e → i, и h пропадает, m удваивается: du nimmst, er nimmt.",ex:["Ich {nehme} den Bus.|Я еду на автобусе (беру автобус).","Du {nimmst} das Buch.|Ты берёшь книгу.","Er {nimmt} einen Kaffee.|Он берёт кофе.","Wir {nehmen} ein Taxi.|Мы берём такси.","Ihr {nehmt} den Zug.|Вы едете на поезде.","Die Kinder {nehmen} die Taschen.|Дети берут сумки."]},
+ {inf:"essen",ru:"есть, кушать",grp:"e → i",perf:"hat gegessen",tip:"e → i: du isst = er isst (одинаково, лишнее s не пишется).",ex:["Ich {esse} eine Pizza.|Я ем пиццу.","Du {isst} zu viel.|Ты ешь слишком много.","Er {isst} gern Fisch.|Он любит рыбу (ест с удовольствием).","Wir {essen} um sieben Uhr.|Мы едим в семь часов.","Ihr {esst} im Restaurant.|Вы едите в ресторане.","Meine Eltern {essen} zusammen.|Мои родители едят вместе."]},
+ {inf:"lesen",ru:"читать",grp:"e → ie",perf:"hat gelesen",tip:"e → ie: du liest = er liest (лишнее s не пишется).",ex:["Ich {lese} ein Buch.|Я читаю книгу.","Du {liest} die Zeitung.|Ты читаешь газету.","Mein Vater {liest} jeden Abend.|Мой отец читает каждый вечер.","Wir {lesen} den Text.|Мы читаем текст.","Ihr {lest} laut.|Вы читаете вслух.","Die Kinder {lesen} eine Geschichte.|Дети читают рассказ."]},
+ {inf:"sehen",ru:"видеть, смотреть",grp:"e → ie",perf:"hat gesehen",tip:"e → ie: du siehst, er sieht.",ex:["Ich {sehe} dich.|Я тебя вижу.","{Siehst} du das Auto?|Ты видишь машину?","Er {sieht} einen Film.|Он смотрит фильм.","Wir {sehen} uns morgen.|Увидимся завтра.","Ihr {seht} das Meer.|Вы видите море.","Meine Eltern {sehen} jeden Abend fern.|Мои родители каждый вечер смотрят телевизор."]}
+ ]},
+modal:{key:"konj-modal-v1",title:"Модальные глаголы",emo:"🎛️",chP:[0,1,2],
+ rules:[
+ {e:"🎛️",h:"Что такое модальные глаголы",b:`<p>Они говорят, <b>как</b> ты делаешь действие: можешь, должен, хочешь. Само действие идёт вторым глаголом.</p>
+  <p><b>können</b> = мочь, уметь<br><b>müssen</b> = надо, должен (необходимость)<br><b>sollen</b> = должен, следует (кто-то велел)<br><b>dürfen</b> = можно, разрешено<br><b>wollen</b> = хотеть<br><b>mögen</b> = любить, нравиться<br><b>möchten</b> = хотел бы (вежливо)</p>`,say:"können, müssen, sollen, dürfen, wollen, mögen, möchten"},
+ {e:"1️⃣",h:"Правило 1: ich = er, и без окончания",b:`<p>У модальных <b>ich</b> и <b>er/sie/es</b> одинаковые, и у них <b>нет окончания</b>:</p>
+  <p class="ex">ich kann — er kann <span class="small">(не «kannt»!)</span></p><p class="ex">ich muss — er muss</p><p class="ex">ich will — er will</p>`,say:"ich kann, er kann. ich muss, er muss. ich will, er will"},
+ {e:"2️⃣",h:"Правило 2: в единственном числе другая гласная",b:`<p>ich, du, er получают другую гласную. wir, ihr, sie — как инфинитив.</p>
+  <table class="t"><tr><td>können</td><td>k<b class="ch">a</b>nn, k<b class="ch">a</b>nnst</td></tr><tr><td>müssen</td><td>m<b class="ch">u</b>ss, m<b class="ch">u</b>sst</td></tr><tr><td>dürfen</td><td>d<b class="ch">a</b>rf, d<b class="ch">a</b>rfst</td></tr><tr><td>wollen</td><td>w<b class="ch">i</b>ll, w<b class="ch">i</b>llst</td></tr><tr><td>mögen</td><td>m<b class="ch">a</b>g, m<b class="ch">a</b>gst</td></tr><tr><td>sollen</td><td>soll, sollst <span class="small">(не меняется)</span></td></tr><tr><td>möchten</td><td>möchte, möchtest <span class="small">(не меняется)</span></td></tr></table>
+  <p class="small">Подсказка: умлаут (ö, ü) пропадает в ед. числе. Во мн. числе он есть: wir k<b>ö</b>nnen, ihr k<b>ö</b>nnt.</p>`,say:"ich kann, du kannst, wir können, ihr könnt"},
+ {e:"3️⃣",h:"Правило 3: второй глагол в конце, в инфинитиве",b:`<p>Модальный глагол на 2-м месте, а смысловой глагол уходит <b>в самый конец</b> и <b>не спрягается</b>:</p>
+  <p class="ex">Ich <b class="ch">kann</b> heute nicht <b class="ch">kommen</b>.</p><p class="ex">Er <b class="ch">muss</b> früh <b class="ch">aufstehen</b>.</p>
+  <p class="small">Ошибка: «Er kann kommt». Правильно: Er kann komm<b>en</b>. С приставками глагол в конце целиком: aufstehen, einkaufen.</p>`,say:"Ich kann heute nicht kommen. Er muss früh aufstehen."},
+ {e:"⚠️",h:"Ловушки смысла",b:`<p><b>nicht müssen</b> = не обязательно: Du musst nicht kommen = можешь не приходить.</p>
+  <p><b>nicht dürfen</b> = нельзя: Du darfst nicht rauchen = тебе нельзя курить.</p>
+  <p><b>will</b> ≠ англ. will. Ich will = я <b>хочу</b>, а не «буду».</p>
+  <p><b>mögen</b> обычно без второго глагола: Ich mag Pizza. А <b>möchten</b> = вежливое «хотел бы»: Ich möchte einen Kaffee.</p>`,say:"Du musst nicht kommen. Du darfst nicht rauchen. Ich will. Ich mag Pizza. Ich möchte einen Kaffee."}
+ ],
+ verbs:[
+ {inf:"können",ru:"мочь, уметь",grp:"ö → a",f:["kann","kannst","kann","können","könnt","können"],tip:"ich kann = er kann. Во мн. числе снова ö.",ex:["Ich {kann} gut [schwimmen].|Я хорошо умею плавать.|schwimme","{Kannst} du mir [helfen]?|Ты можешь мне помочь?|hilfst","Er {kann} heute nicht [kommen].|Он сегодня не может прийти.|kommt","Wir {können} morgen [einkaufen].|Мы можем завтра сходить за покупками.","Ihr {könnt} hier [warten].|Вы можете подождать здесь.|wartet","Die Kinder {können} schon [lesen].|Дети уже умеют читать."]},
+ {inf:"müssen",ru:"надо, должен (необходимость)",grp:"ü → u",f:["muss","musst","muss","müssen","müsst","müssen"],tip:"ich muss = er muss. nicht müssen = не обязательно.",ex:["Ich {muss} früh [aufstehen].|Мне надо рано вставать.|stehe auf","Du {musst} mehr [lernen].|Тебе надо больше учиться.|lernst","Er {muss} heute [arbeiten].|Ему сегодня надо работать.|arbeitet","Wir {müssen} jetzt [gehen].|Нам надо сейчас идти.","Ihr {müsst} leise [sein].|Вам надо вести себя тихо.|seid","Die Kinder {müssen} früh [schlafen].|Детям надо рано ложиться спать."]},
+ {inf:"wollen",ru:"хотеть",grp:"o → i",f:["will","willst","will","wollen","wollt","wollen"],tip:"ich will = er will. Это «хочу», не англ. will.",ex:["Ich {will} Deutsch [lernen].|Я хочу учить немецкий.|lerne","{Willst} du [mitkommen]?|Хочешь пойти с нами?|kommst mit","Er {will} ein Auto [kaufen].|Он хочет купить машину.|kauft","Wir {wollen} nach Berlin [fahren].|Мы хотим поехать в Берлин.","{Wollt} ihr [fernsehen]?|Хотите посмотреть телевизор?|seht fern","Die Kinder {wollen} heute [spielen].|Дети хотят сегодня поиграть."]},
+ {inf:"dürfen",ru:"можно, иметь право",grp:"ü → a",f:["darf","darfst","darf","dürfen","dürft","dürfen"],tip:"ich darf = er darf. nicht dürfen = нельзя.",ex:["{Darf} ich hier [sitzen]?|Можно мне здесь сесть?|sitze","Du {darfst} heute [fernsehen].|Тебе сегодня можно смотреть телевизор.|siehst fern","Er {darf} nicht [rauchen].|Ему нельзя курить.|raucht","Wir {dürfen} hier [parken].|Нам можно здесь парковаться.","Ihr {dürft} jetzt [spielen].|Вам теперь можно играть.|spielt","Die Kinder {dürfen} nicht allein [gehen].|Детям нельзя ходить одним."]},
+ {inf:"sollen",ru:"должен, следует (кто-то велел)",grp:"без смены",f:["soll","sollst","soll","sollen","sollt","sollen"],tip:"Гласная не меняется. ich soll = er soll.",ex:["{Soll} ich das Fenster [aufmachen]?|Мне открыть окно?|mache auf","Du {sollst} mehr Wasser [trinken].|Тебе надо пить больше воды (так сказал врач).|trinkst","Er {soll} um acht Uhr [kommen].|Ему велели прийти в восемь.|kommt","Wir {sollen} den Text [lesen].|Нам задали прочитать текст.","Ihr {sollt} die Hausaufgaben [machen].|Вам велели сделать домашнее задание.|macht","Die Schüler {sollen} hier [warten].|Ученикам сказали ждать здесь."]},
+ {inf:"mögen",ru:"любить, нравиться",grp:"ö → a",f:["mag","magst","mag","mögen","mögt","mögen"],tip:"ich mag = er mag. Обычно без второго глагола: Ich mag Pizza.",ex:["Ich {mag} Pizza.|Я люблю пиццу.","{Magst} du Kaffee?|Ты любишь кофе?","Er {mag} seinen Lehrer.|Ему нравится его учитель.","Wir {mögen} den Sommer.|Мы любим лето.","Ihr {mögt} Musik.|Вы любите музыку.","Die Kinder {mögen} keine Katzen.|Дети не любят кошек."]},
+ {inf:"möchten",ru:"хотел бы (вежливо)",grp:"без смены",f:["möchte","möchtest","möchte","möchten","möchtet","möchten"],tip:"ich möchte = er möchte (на -e, без -t).",ex:["Ich {möchte} einen Kaffee.|Я хотел бы кофе.","{Möchtest} du Tee?|Хочешь чаю?","Er {möchte} [schlafen].|Он хотел бы поспать.|schläft","Wir {möchten} [bezahlen].|Мы хотели бы расплатиться.","{Möchtet} ihr etwas [essen]?|Хотите что-нибудь поесть?|esst","Die Gäste {möchten} ein Zimmer.|Гости хотели бы номер."]}
+ ]}
+};
+
+{
+const $=s=>document.querySelector(s);
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const shuf=a=>{a=a.slice();for(let i=a.length-1;i>0;i--){const j=Math.random()*(i+1)|0;[a[i],a[j]]=[a[j],a[i]]}return a};
+const pick=a=>a[Math.random()*a.length|0];
+const SK=new URLSearchParams(location.search).get("s")==="modal"?"modal":"strong",SET=SETS[SK];
+document.title=SET.title;
+const P=["ich","du","er/sie/es","wir","ihr","sie/Sie"],PRU=["я","ты","он / она / оно","мы","вы (вы все)","они / Вы"],END=["e","st","t","en","t","en"];
+
+// ---------- данные ----------
+const VB=SET.verbs.map(v=>{
+  const ex=v.ex.map((s,p)=>{const [de,ru,wrong]=s.split("|");return {p,de,ru,wrong,form:de.match(/\{(.+?)\}/)[1]}});
+  const f=v.f||ex.map(e=>e.form.toLowerCase());
+  return {...v,f,ex};
+});
+const VM=Object.fromEntries(VB.map(v=>[v.inf,v]));
+const ITEMS=[];VB.forEach(v=>{for(let p=0;p<6;p++)ITEMS.push("C:"+v.inf+":"+p);ITEMS.push("M:"+v.inf);if(v.ex.some(e=>e.wrong&&/\[/.test(e.de)))ITEMS.push("S:"+v.inf)});
+const itemsOf=v=>ITEMS.filter(id=>id.split(":")[1]===v.inf);
+const regular=p=>SK==="strong"&&!SET.chP.includes(p);
+
+// перевод форм для всплывашки по тапу
+{const g={};VB.forEach(v=>{const by={};v.f.forEach((x,p)=>(by[x]=by[x]||[]).push(P[p]));
+  Object.entries(by).forEach(([x,ps])=>{g[x]=(x===v.inf?`${v.inf} = ${v.ru}. Форма для: `:`от ${v.inf} (${v.ru}), форма для: `)+ps.join(", ")});
+  if(!g[v.inf])g[v.inf]=`${v.ru} (инфинитив)`;});
+ window.GL=Object.assign(window.GL||{},g);}
+
+// ---------- состояние ----------
+let S={it:{},n:0,intro:[],rules:0,ok:0,streak:0,best:0,snd:false,full:{}};
+try{const s=JSON.parse(localStorage.getItem(SET.key));if(s)S={...S,...s}}catch(e){}
+const GAP=[2,3,6,12,25],DAY=864e5,INT=[1,3,7,14,30];
+const lvOf=id=>S.it[id]?S.it[id].lv:-1;
+const SEC=9;
+function summary(){
+  const learned=ITEMS.filter(id=>lvOf(id)>=3).length;
+  let left=0;ITEMS.forEach(id=>{const l=lvOf(id);if(l<3)left+=l<0?(id.startsWith("C:")&&regular(+id.split(":")[2])?2:3)+.3:3-l});
+  return {learned,total:ITEMS.length,min:Math.ceil(left*SEC/60),verbs:VB.filter(v=>itemsOf(v).every(id=>lvOf(id)>=3)).length,verbsT:VB.length};
+}
+const save=()=>{S.sum=summary();try{localStorage.setItem(SET.key,JSON.stringify(S))}catch(e){}};
+const isDue=s=>s&&(s.lv<5?s.due<=S.n:(s.rd||0)<=Date.now());
+function grade(id,ok){
+  const s=S.it[id];if(!s)return;
+  if(ok){S.ok++;S.streak++;S.best=Math.max(S.best,S.streak);
+    if(s.lv>=5){s.rl=Math.min((s.rl||0)+1,INT.length-1);s.rd=Date.now()+INT[s.rl]*DAY}
+    else{s.lv++;if(s.lv>=5){s.rl=0;s.rd=Date.now()+DAY}else s.due=S.n+GAP[s.lv]}}
+  else{S.streak=0;s.lv=s.lv>=5?2:0;s.due=S.n+GAP[0];s.w=(s.w||0)+1;delete s.rd;delete s.rl}
+  save();bar();
+}
+function know(id){const s=S.it[id]||(S.it[id]={lv:0,due:0});s.lv=5;s.rl=2;s.rd=Date.now()+INT[2]*DAY;save();bar()}
+function introVerb(v){if(S.intro.includes(v.inf))return;S.intro.push(v.inf);
+  itemsOf(v).forEach((id,k)=>{if(S.it[id])return;const t=id.split(":"),reg=t[0]==="C"&&regular(+t[2]);S.it[id]={lv:reg?1:0,due:S.n+1+k}});save()}
+
+// ---------- помощники ----------
+const norm=s=>String(s).toLowerCase().replace(/ä/g,"ae").replace(/ö/g,"oe").replace(/ü/g,"ue").replace(/ß/g,"ss").replace(/[.,!?¿]/g,"").replace(/\s+/g," ").trim();
+const plain=s=>s.replace(/[{}\[\]]/g,"");
+const stemOf=v=>v.inf.replace(/en$|n$/,"");
+function wrongForms(v,p){
+  const st=stemOf(v),out=[];
+  if(SK==="strong"){
+    const nv=st+(p===1&&/[sßz]$/.test(st)?"t":END[p]);out.push(nv);
+    const cs=v.f[1].replace(/s?t$/,""),cw=cs+(p===1&&/[sßz]$/.test(cs)?"t":END[p]);out.push(cw);
+  }else{
+    const ss=v.f[0];out.push(st+END[p]);
+    if(p===2||p===4)out.push(ss.endsWith("e")?ss+"t":ss+"t");if(p===0&&!ss.endsWith("e"))out.push(ss+"e");if(p===3||p===5)out.push(ss+"en");if(p===1)out.push(st+"st");
+  }
+  v.f.forEach(x=>out.push(x));out.push(v.inf);
+  const good=v.f[p];return [...new Set(out)].filter(x=>x!==good&&!/(.)\1\1/.test(x));
+}
+const chHTML=(v,p)=>{const x=v.f[p];return SET.chP.includes(p)&&x!==v.inf?`<b class="ch">${esc(x)}</b>`:esc(x)};
+const tableHTML=(v,hl)=>`<table class="t">${v.f.map((x,p)=>`<tr class="${p===hl?"hl":""}"><td>${P[p]}</td><td class="tw">${chHTML(v,p)}</td><td class="sx"><button data-say="${esc(P[p].split("/")[0]+" "+x)}" aria-label="Послушать">🔊</button></td></tr>`).join("")}</table>`;
+const sayTable=v=>v.f.map((x,p)=>P[p].split("/")[0]+" "+x).join(", ");
+const lvl=id=>{const l=Math.max(0,Math.min(5,lvOf(id)));return `<span class="lvl" title="уровень">${[0,1,2,3,4].map(i=>`<i class="${i<l?"on":""}"></i>`).join("")}</span>`};
+const gapSent=e=>esc(e.de).replace(/\{.+?\}/,'<span class="gap">&nbsp;</span>').replace(/[\[\]]/g,"");
+const fullSent=e=>esc(e.de).replace(/\{(.+?)\}/,'<b class="ch">$1</b>').replace(/[\[\]]/g,"");
+const sayHint=(v,p)=>{
+  if(SK==="strong")return SET.chP.includes(p)?`Лицо ${P[p]}: окончание <b>-${END[p]}</b>, и гласная меняется (${esc(v.grp)}).`:`Лицо ${P[p]}: окончание <b>-${END[p]}</b>, гласная как в инфинитиве (${esc(v.inf)}).`;
+  if(p===0||p===2)return `У модальных ich = er/sie/es, без окончания. Гласная: ${esc(v.grp)}.`;
+  if(p===1)return `du: форма ich + <b>st</b>.`;
+  if(p===4)return `ihr: основа инфинитива + <b>t</b>, гласная как в инфинитиве.`;
+  return `wir и sie/Sie = инфинитив.`;
+};
+
+// ---------- карточки ----------
+function makeQuiz(id,practice){
+  const [k,inf,ps]=id.split(":"),v=VM[inf],s=S.it[id],lv=s?s.lv:0;
+  if(k==="C"){const p=+ps,e=v.ex[p];
+    let t=lv>=5||practice?pick(["typeS","typeB","typeS","chooseS"]):["chooseB","chooseS","typeB","typeS","typeS"][Math.min(lv,4)];
+    if(regular(p)&&t==="chooseB"&&lv>0)t="typeB";
+    return {k,t,id,v,p,e,good:v.f[p],opts:t.startsWith("choose")?shuf([v.f[p],...shuf(wrongForms(v,p)).slice(0,3)]):null};
+  }
+  if(k==="M"){const others=shuf(VB.filter(x=>x!==v)).slice(0,3),dir=lv%2===0?"de":"ru";
+    return {k,t:dir,id,v,opts:shuf([v,...others]).map(x=>dir==="de"?x.ru:x.inf),good:dir==="de"?v.ru:v.inf}}
+  if(k==="S"){const cand=v.ex.filter(e=>e.wrong&&/\[/.test(e.de)),e=pick(cand);
+    const good=plain(e.de),inf=e.de.match(/\[(.+?)\]/)[1];
+    const bad1=plain(e.de.replace(/\[.+?\]/,e.wrong));
+    const bad2=plain(e.de.replace(/ ?\[.+?\]/,"").replace(/(\{.+?\})/,"$1 "+inf)).replace(/\s+([?.!])/,"$1");
+    const t=lv>=2||practice&&Math.random()<.6?"tiles":"choose";
+    return {k,t,id,v,e,good,opts:shuf([...new Set([good,bad1,bad2])])}}
+}
+let last="",recent=[],col=0;
+function nextCard(){
+  S.n++;
+  if(S.rules<SET.rules.length)return {k:"rule",i:S.rules};
+  const pre=id=>id.split(":")[1];
+  // проверка всей таблицы целиком
+  if(S.n%9===0){const fv=VB.find(v=>S.intro.includes(v.inf)&&v.f.every((x,p)=>lvOf("C:"+v.inf+":"+p)>=2)&&(S.n-(S.full[v.inf]||-99))>30&&v.inf!==last);if(fv){S.full[fv.inf]=S.n;save();return {k:"F",v:fv}}}
+  const ids=Object.keys(S.it).filter(id=>ITEMS.includes(id)&&isDue(S.it[id])&&!recent.includes(id));
+  const key=id=>{const s=S.it[id];return s.lv<5?s.due-(s.w&&s.lv<2?40:0):-1e9+(s.rd||0)/1e6};
+  if(ids.length){ids.sort((a,b)=>key(a)-key(b));const id=ids.find(i=>pre(i)!==last)||ids[0];return makeQuiz(id)}
+  const nx=VB.find(v=>!S.intro.includes(v.inf));
+  const weak=Object.keys(S.it).filter(id=>ITEMS.includes(id)&&S.it[id].lv<2).length;
+  if(nx&&weak<5){introVerb(nx);return {k:"T",v:nx}}
+  const soon=Object.keys(S.it).filter(id=>ITEMS.includes(id)&&S.it[id].lv<5&&!recent.includes(id)).sort((a,b)=>S.it[a].due-S.it[b].due);
+  if(soon.length){const id=soon.find(i=>pre(i)!==last)||soon[0];S.it[id].due=S.n;return makeQuiz(id)}
+  if(nx){introVerb(nx);return {k:"T",v:nx}}
+  const all=ITEMS.filter(id=>!recent.includes(id));
+  if(!S.doneShown){S.doneShown=1;save();return {k:"done"}}
+  const q=makeQuiz(pick(all),true);q.practice=true;return q;
+}
+const knowBtn=id=>`<div class="row"><button class="know" data-know="${esc(id)}">✅ Знаю 100%</button></div>`;
+const idk=`<button class="btn ghost" data-idk="1">🤷 Не знаю</button>`;
+function cardHTML(c){
+  if(c.k==="rule"){const r=SET.rules[c.i];return `<span class="tag">правило ${c.i+1} из ${SET.rules.length}</span><div class="emo">${r.e}</div><div class="mean">${esc(r.h)}</div><div class="box tw">${r.b}</div><div class="row"><button class="btn ghost" data-say="${esc(r.say)}">🔊 Послушать</button><button class="btn" data-next="rule">Понятно →</button></div>`}
+  if(c.k==="T"){const v=c.v;return `<span class="tag">новый глагол · ${VB.indexOf(v)+1} из ${VB.length}</span><div class="big">${esc(v.inf)}</div><div class="mean">= ${esc(v.ru)}</div><div class="sub">${esc(v.grp)}</div>
+    <div class="box">${tableHTML(v,-1)}<p class="small" style="margin-top:8px">💡 ${esc(v.tip)}</p>${v.perf?`<p class="small">На будущее, прошедшее время: <span class="tw">${esc(v.perf)}</span></p>`:""}</div>
+    <div class="box"><h3>В жизни</h3>${v.ex.map(e=>`<p class="ex tw">${fullSent(e)} <button class="mini" data-say="${esc(plain(e.de))}" aria-label="Послушать">🔊</button></p><p class="small" style="margin:0 0 6px">${esc(e.ru)}</p>`).join("")}</div>
+    <div class="row"><button class="btn ghost" data-say="${esc(sayTable(v))}">🔊 Вся таблица</button><button class="btn" data-next="T">Тренировать →</button></div>
+    <div class="row"><button class="know" data-knowv="${esc(v.inf)}">✅ Этот глагол знаю на 100%</button></div>`}
+  if(c.k==="done"){const nx=Object.values(S.it).filter(s=>s.rd).map(s=>s.rd).sort((a,b)=>a-b)[0];
+    return `<div class="emo">🎉</div><div class="big">Все глаголы пройдены!</div><div class="sub">Выученное вернётся на повтор через 1 день, 3, 7, 14 и 30 дней.${nx?`<br>Ближайший повтор: <b>${new Date(nx).toLocaleString("ru",{day:"numeric",month:"long",hour:"2-digit",minute:"2-digit"})}</b>.`:""}</div><div class="row"><button class="btn" data-next="done">Потренироваться ещё →</button></div>`}
+  if(c.k==="F"){const v=c.v;return `<span class="tag">🏁 проверка: вся таблица</span><div class="big">${esc(v.inf)}</div><div class="mean">= ${esc(v.ru)}</div><div class="box ftab"><table class="t">${P.map((x,p)=>`<tr><td>${x}</td><td><input class="inp" data-p="${p}" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" enterkeyhint="next"></td></tr>`).join("")}</table></div>
+    <div class="keys">${["ä","ö","ü","ß"].map(x=>`<button data-key="${x}">${x}</button>`).join("")}</div><div class="row"><button class="btn" data-check="F">Проверить</button></div><div class="fb"></div>`}
+  const tag=(t)=>`<span class="tag">${t}${c.practice?" · тренировка":""}</span><div class="small">${c.id?lvl(c.id):""}</div>`;
+  if(c.k==="C"){const {v,p,e}=c,bare=c.t.endsWith("B");
+    const head=bare?`<div class="q"><span class="who">${esc(P[p])}</span> <span class="gap">&nbsp;</span></div><div class="ru">${esc(PRU[p])} · глагол <b>${esc(v.inf)}</b> (${esc(v.ru)})</div>`
+      :`<div class="q tw">${gapSent(e)}</div><div class="ru">${esc(e.ru)}</div><div class="who">${esc(P[p])} · ${esc(v.inf)}</div>`;
+    if(c.t.startsWith("choose"))return `${tag("выбери форму")}${head}<div class="opts g2">${c.opts.map((o,i)=>`<button class="opt" data-i="${i}">${esc(o)}</button>`).join("")}</div><div class="row">${idk}</div><div class="fb"></div>${knowBtn(c.id)}`;
+    return `${tag("✍️ напиши форму")}${head}<div class="inrow"><input class="inp" id="ans" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" enterkeyhint="done" placeholder="форма глагола"></div>
+      <div class="keys">${["ä","ö","ü","ß"].map(x=>`<button data-key="${x}">${x}</button>`).join("")}</div>
+      <div class="row"><button class="btn ghost" data-hint="1">💡 Подсказка</button>${idk}<button class="btn" data-check="C">Проверить</button></div><div class="hintbox small" hidden style="margin-top:8px">${sayHint(v,p)}</div><div class="fb"></div>${knowBtn(c.id)}`;
+  }
+  if(c.k==="M"){const v=c.v;return `${tag("что значит?")}${c.t==="de"?`<div class="big">${esc(v.inf)}</div><div class="row"><button class="mini" data-say="${esc(v.inf)}">🔊</button></div>`:`<div class="q">«${esc(v.ru)}»</div><div class="ru">как это по-немецки?</div>`}
+    <div class="opts${c.t==="ru"?" g2":""}">${c.opts.map((o,i)=>`<button class="opt" data-i="${i}">${esc(o)}</button>`).join("")}</div><div class="row">${idk}</div><div class="fb"></div>${knowBtn(c.id)}`}
+  if(c.k==="S"){const e=c.e;
+    if(c.t==="choose")return `${tag("порядок слов: выбери правильную фразу")}<div class="q">«${esc(e.ru)}»</div><div class="opts">${c.opts.map((o,i)=>`<button class="opt" data-i="${i}">${esc(o)}</button>`).join("")}</div><div class="row">${idk}</div><div class="fb"></div>${knowBtn(c.id)}`;
+    const words=c.good.replace(/[.?!]$/,"").split(" ");c.words=words;c.punct=c.good.slice(-1);
+    return `${tag("🧩 собери фразу: нажимай слова по порядку")}<div class="q">«${esc(e.ru)}»</div><div class="tiles ans" id="ans"></div><div class="tiles" id="pool">${shuf(words.map((w,i)=>i)).map(i=>`<button class="tile" data-w="${i}">${esc(words[i])}</button>`).join("")}</div>
+      <div class="row"><button class="btn ghost" data-undo="1">↩︎ Убрать</button>${idk}</div><div class="fb"></div>${knowBtn(c.id)}`;
+  }
+}
+// ---------- разбор ответа ----------
+function feedback(c,ok){
+  let h="";
+  if(c.k==="C"){const {v,p,e}=c;
+    h=`<div class="t">${ok?"✓ Верно!":"Правильно: "+esc(c.good)}</div><p class="ex tw">${fullSent(e)} <button class="mini" data-say="${esc(plain(e.de))}">🔊</button></p><p class="small">${esc(e.ru)}</p><p class="small">${sayHint(v,p)}</p>${tableHTML(v,p)}`;}
+  if(c.k==="M"){const v=c.v,e=v.ex[0];h=`<div class="t">${ok?"✓ Верно!":"Запомни:"}</div><p><b>${esc(v.inf)}</b> = ${esc(v.ru)}</p><p class="ex tw">${fullSent(e)}</p><p class="small">${esc(e.ru)}</p>`}
+  if(c.k==="S"){h=`<div class="t">${ok?"✓ Верно!":"Правильно:"}</div><p class="ex tw">${fullSent(c.e)} <button class="mini" data-say="${esc(c.good)}">🔊</button></p><p class="small">Модальный глагол на 2-м месте, второй глагол в конце и не спрягается.</p>`}
+  return `<div class="box">${h}</div><div class="row"><button class="btn" data-next="q">Дальше →</button></div>`;
+}
+
+// ---------- отрисовка ----------
+const stage=$("#stage");let C=null,timer=0;
+function show(){clearTimeout(timer);C=nextCard();if(C.id){recent.push(C.id);if(recent.length>3)recent.shift();last=C.id.split(":")[1]}else if(C.v)last=C.v.inf;
+  stage.innerHTML=`<div class="cd c${col++%5}">${cardHTML(C)}</div>`;window.scrollTo(0,0);
+  const inp=stage.querySelector("#ans.inp,.ftab .inp");if(inp)setTimeout(()=>inp.focus({preventScroll:true}),150);
+  if(S.snd){if(C.k==="T")say(sayTable(C.v));else if(C.k==="M"&&C.t==="de")say(C.v.inf)}
+}
+function done(ok){
+  if(C.answered)return;C.answered=1;
+  if(C.practice||C.k==="F"){if(ok&&C.practice){S.ok++;S.streak++;save();bar()}}else grade(C.id,ok);
+  if(C.practice&&!ok)grade(C.id,false);
+  stage.querySelectorAll(".opts,.inrow").forEach(x=>x.classList.add("tw"));
+  stage.querySelectorAll("[data-know],[data-idk],[data-hint],[data-check],.keys,[data-undo]").forEach(x=>{const r=x.closest(".row");(r&&!r.querySelector(".opt")?r:x).remove()});
+  stage.querySelector(".fb").innerHTML=feedback(C,ok);
+  const sayT=C.k==="C"?plain(C.e.de):C.k==="S"?C.good:C.k==="M"?C.v.inf:"";
+  if(S.snd&&sayT)say(sayT);
+  if(ok)timer=setTimeout(()=>{if(C&&C.answered)show()},S.snd?2600:1600);
+  else stage.querySelector(".fb").scrollIntoView({behavior:"smooth",block:"nearest"});
+}
+stage.addEventListener("click",e=>{
+  const t=e.target;
+  const sy=t.closest("[data-say]");if(sy){say(sy.dataset.say,true);return}
+  if(t.closest("[data-next]")){if(C.k==="rule"){S.rules++;save()}show();return}
+  const kn=t.closest("[data-know]");if(kn){know(kn.dataset.know);show();return}
+  const kv=t.closest("[data-knowv]");if(kv){itemsOf(VM[kv.dataset.knowv]).forEach(know);show();return}
+  const ky=t.closest("[data-key]");if(ky){const i=document.activeElement&&document.activeElement.classList.contains("inp")?document.activeElement:stage.querySelector(".inp");if(i){const a=i.selectionStart??i.value.length,b=i.selectionEnd??a;i.value=i.value.slice(0,a)+ky.dataset.key+i.value.slice(b);i.focus();i.setSelectionRange(a+1,a+1)}return}
+  if(t.closest("[data-hint]")){stage.querySelector(".hintbox").hidden=false;t.closest("[data-hint]").remove();return}
+  if(C.answered){clearTimeout(timer);return}
+  if(t.closest("[data-idk]")){if(C.k==="C"&&C.t.startsWith("type")){const i=stage.querySelector("#ans");i.value=C.good;i.classList.add("bad")}markOpts(-1);done(false);return}
+  const o=t.closest(".opt");if(o){const i=+o.dataset.i,ok=C.opts[i]===C.good;o.classList.add(ok?"good":"bad");markOpts(i);done(ok);return}
+  if(t.closest('[data-check="C"]')){check();return}
+  if(t.closest('[data-check="F"]')){checkFull();return}
+  const tl=t.closest(".tile");if(tl&&C.k==="S"){const ans=$("#ans");if(tl.parentElement.id==="pool"){ans.appendChild(tl)}else $("#pool").appendChild(tl);
+    if(!$("#pool").children.length){const got=[...ans.children].map(b=>C.words[+b.dataset.w]).join(" ")+C.punct;const ok=norm(got)===norm(C.good)&&got.split(" ")[0]===C.words[0];ans.style.borderColor=ok?"var(--ok)":"var(--red)";done(ok)}return}
+  if(t.closest("[data-undo]")){const a=$("#ans");if(a&&a.lastElementChild)$("#pool").appendChild(a.lastElementChild);return}
+});
+function markOpts(i){stage.querySelectorAll(".opt").forEach(x=>{if(C.opts[+x.dataset.i]===C.good)x.classList.add("good")})}
+function check(){const i=$("#ans");if(!i.value.trim()){i.focus();return}const ok=norm(i.value)===norm(C.good);i.classList.add(ok?"good":"bad");i.readOnly=true;
+  if(!ok){const fb=document.createElement("div");fb.className="small";fb.style.marginTop="6px";fb.innerHTML=`Ты написал: <s>${esc(i.value)}</s> → правильно <b>${esc(C.good)}</b>`;i.parentElement.after(fb)}done(ok)}
+function checkFull(){const v=C.v;let bad=0;
+  stage.querySelectorAll(".ftab .inp").forEach(i=>{const p=+i.dataset.p,ok=norm(i.value)===norm(v.f[p]);i.classList.add(ok?"good":"bad");i.readOnly=true;if(!ok){bad++;i.value=(i.value?i.value+" → ":"")+v.f[p]}grade("C:"+v.inf+":"+p,ok)});
+  C.answered=1;stage.querySelectorAll("[data-check],.keys").forEach(x=>x.remove());
+  stage.querySelector(".fb").innerHTML=`<div class="box"><div class="t">${bad?`Ошибок: ${bad}. Красные формы вернутся на повтор.`:"🏆 Вся таблица без ошибок!"}</div><p class="small">💡 ${esc(v.tip)}</p></div><div class="row"><button class="btn ghost" data-say="${esc(sayTable(v))}">🔊 Таблица</button><button class="btn" data-next="q">Дальше →</button></div>`;
+  if(S.snd)say(sayTable(v));
+}
+stage.addEventListener("keydown",e=>{if(e.key!=="Enter")return;const i=e.target;if(!i.classList||!i.classList.contains("inp"))return;e.preventDefault();
+  if(C.answered){show();return}
+  if(C.k==="F"){const n=stage.querySelector(`.ftab .inp[data-p="${+i.dataset.p+1}"]`);if(n)n.focus();else checkFull()}else check()});
+
+// ---------- справочник ----------
+function ref(){
+  const dot=id=>lvOf(id)>=3?"✅":lvOf(id)>=0?"🟡":"⚪";
+  $("#ref").innerHTML=`<h2>${SET.emo} ${esc(SET.title)}: правила</h2>${SET.rules.map(r=>`<div class="box tw"><h3>${r.e} ${esc(r.h)}</h3>${r.b}</div>`).join("")}
+  <h2 style="margin-top:22px">Все таблицы</h2><p class="small">✅ выучено · 🟡 учишь · ⚪ ещё не было. Нажми на форму, чтобы послушать.</p>
+  <div class="rg">${VB.map(v=>`<div class="rc"><div class="h">${esc(v.inf)} <small>${esc(v.ru)}</small></div><div class="small">${esc(v.grp)}${v.perf?` · ${esc(v.perf)}`:""}</div><table class="t">${v.f.map((x,p)=>`<tr><td>${dot("C:"+v.inf+":"+p)} ${P[p]}</td><td class="tw">${chHTML(v,p)}</td></tr>`).join("")}</table></div>`).join("")}</div>`;
+}
+$("#refBtn").onclick=()=>{const r=$("#ref"),on=!r.classList.contains("on");if(on){ref();r.scrollTop=0}r.classList.toggle("on",on);$("#refBtn").textContent=on?"✕ Закрыть":"📖 Правила";$("#refBtn").classList.toggle("on",on)};
+$("#ref").addEventListener("click",e=>{const b=e.target.closest("[data-say]");if(b)say(b.dataset.say,true)});
+
+// ---------- прогресс ----------
+function bar(){const s=summary();$("#pL").textContent=`✅ ${s.learned} из ${s.total}`;$("#pL").title="выучено";$("#pT").textContent=s.min?`⏳ ~${s.min} мин`:"🎉 всё";
+  const tot=ITEMS.reduce((a,id)=>a+Math.min(3,Math.max(0,lvOf(id))),0);$("#mbar").style.width=tot/(ITEMS.length*3)*100+"%";$("#snd").textContent=S.snd?"🔊":"🔇"}
+$("#snd").onclick=()=>{S.snd=!S.snd;save();bar();if(S.snd)say("Los geht's!",true)};
+$("#pT").title="Примерно столько минут осталось до «выучено» по всем формам";
+
+// ---------- озвучка ----------
+function say(t){if(window.DE&&DE.speak)DE.speak(t,.85)}
+
+window.__T={VB,ITEMS,SET,makeQuiz,wrongForms,cur:()=>C,st:()=>S};
+bar();save();show();
+}
+</script>
+<script src="gloss.js"></script>
+<script src="app.js"></script>
+</body>
+</html>

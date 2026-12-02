@@ -74,12 +74,14 @@ button:focus-visible{outline:3px solid var(--red);outline-offset:2px}
 .pairs{display:flex;flex-wrap:wrap;gap:8px;max-width:1100px}.pairs span{background:var(--card);border-radius:12px;padding:6px 12px;font-weight:600}
 #toast{position:fixed;left:12px;right:12px;bottom:16px;z-index:20;background:var(--card);color:var(--ink);border-radius:16px;padding:14px 16px;box-shadow:0 8px 30px rgba(0,0,0,.25);font-size:15px;line-height:1.45;display:none;max-width:560px;margin:0 auto}#toast.on{display:block}
 .small{font-size:14px;color:var(--mute)}
+.next.know{background:transparent;color:var(--ink);border:1.5px solid currentColor;font:600 14px "Golos Text",sans-serif;min-height:42px}.next.know[disabled]{opacity:.7}.kn{margin-top:6px}
+@media(max-width:400px){.pill{padding:6px 9px;font-size:13px}}
 @media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
 </style>
 </head>
 <body>
 <div class="mbar"><i id="mbar"></i></div>
-<div class="bar"><div class="bl"><span class="pill" id="pPre">🧩 0/32</span><span class="pill" id="pVerb">🔤 0</span><button class="pill" id="snd" aria-label="Озвучка">🔇</button></div><button class="pill" id="refBtn">📖 Логика</button></div>
+<div class="bar"><div class="bl" style="flex-wrap:nowrap"><span class="pill" id="pPre">✅ 0/120</span><span class="pill" id="pVerb">⏳ …</span><button class="pill" id="snd" aria-label="Озвучка">🔇</button></div><button class="pill" id="refBtn">📖 Логика</button></div>
 <div id="feed" tabindex="-1"></div>
 <div id="ref"></div>
 <script>
@@ -224,6 +226,18 @@ const PM=Object.fromEntries(PX.map(x=>[x.p,x])),VM=Object.fromEntries(V.map(v=>[
 const byRoot={};V.forEach(v=>(byRoot[v.root]=byRoot[v.root]||[]).push(v));
 const sibs=v=>byRoot[v.root].filter(x=>x!==v);
 const oppVerb=v=>v.px.opp?PM[v.px.opp].vs.find(x=>x.root===v.root):null;
+// 24 глагола из твоих упражнений идут первыми
+const KEYV=["abfahren","anrufen","aufstehen","ausgehen","einkaufen","mitkommen","nachfragen","vorlesen","zumachen","weggehen","zurückkommen","weiterarbeiten","losfahren","herkommen","hingehen","beibringen","festhalten","stattfinden","teilnehmen","zusammenarbeiten","vorbeikommen","fernsehen","hochheben","runterfallen"];
+const keyOf=x=>x.vs.find(v=>KEYV.includes(v.verb));
+// перевод по тапу: глаголы, корни, формы
+{const g={},add=(k,t)=>{k=k.toLowerCase();if(!g[k])g[k]=t;else if(!g[k].includes(t))g[k]+="; "+t};
+ V.forEach(v=>{const e=v.root.replace(/n$/,"");add(v.verb,v.ru);add(v.root,v.rootRu);add(e,`${v.root} (${v.rootRu}), форма для ich`);
+   add(v.pre+e,`${v.verb} (${v.ru}), форма для ich`);});
+ PX.forEach(x=>add(x.p,x.grp!=="Неотделяемые"?`приставка ${x.p}- = ${x.m}`:`неотделяемая приставка ${x.p}- (${x.m}); отдельно не пишется`));
+ add("stattfindet","ошибка: правильно findet … statt");
+ add("findet","находит; stattfinden: findet … statt = состоится");add("hört","слышит");add("fällt","падает");add("gehört","принадлежит (gehören)");add("gefällt","нравится (gefallen)");
+ add("missversteht","неправильно понимает");add("muss","должен, надо (müssen)");add("kann","может, умеет (können)");add("will","хочет (wollen)");add("möchte","хотел бы (möchten)");
+ Object.entries(g).forEach(([k,t])=>{if(!window.GL)window.GL={};window.GL[k]=window.GL[k]&&!window.GL[k].includes(t)?window.GL[k]+"; "+t:window.GL[k]||t});}
 const PAIRS=[];PX.forEach(x=>{if(x.opp&&PM[x.opp]&&!PAIRS.some(p=>p.includes(x.p)))PAIRS.push([x.p,x.opp])});
 
 // ---------- состояние ----------
@@ -235,8 +249,11 @@ const lvOf=id=>S.it[id]?S.it[id].lv:-1;
 function summary(){
   const vl=V.filter(v=>lvOf(v.id)>=3).length;
   const pl=PX.filter(x=>lvOf(x.id)>=3&&x.vs.filter(v=>lvOf(v.id)>=3).length>=Math.ceil(x.vs.length*2/3)).length;
-  return {pre:pl,preT:PX.length,verb:vl,verbT:V.length};
+  const all=[...PX,...V],learned=all.filter(x=>lvOf(x.id)>=3).length;
+  let left=0;all.forEach(x=>{const l=lvOf(x.id);if(l<3)left+=l<0?3.3:3-l});
+  return {pre:pl,preT:PX.length,verb:vl,verbT:V.length,learned,total:all.length,min:Math.ceil(left*7/60)};
 }
+function know(id){const s=S.it[id]||(S.it[id]={lv:0,due:0});s.lv=5;s.rl=2;s.rd=Date.now()+INT[2]*DAY;save();bar()}
 const save=()=>{S.sum=summary();try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}};
 const isDue=s=>s&&(s.lv<5?s.due<=S.n:(s.rd||0)<=Date.now());
 function grade(id,ok){
@@ -253,7 +270,8 @@ const E=v=>v.root.replace(/n$/,"");
 const T3={finden:"findet",hören:"hört",fallen:"fällt"};
 const build=a=>({txt:norm(a.map(x=>typeof x==="string"?x:x[0]).join("")),html:norm(a.map(x=>typeof x==="string"?esc(x):`<span class="${x[1]}">${esc(x[0])}</span>`).join(""))});
 const isTpl=v=>v.obj.startsWith("!");
-function sent(v,F,mode,obj){
+function sent(v,F,mode,obj){const r=sent0(v,F,mode,obj),g=esc(v.verb+" = "+v.ru);r.html=r.html.replace(/<span class="(vv|p)">/g,`<span class="$1" data-g="${g}">`);return r}
+function sent0(v,F,mode,obj){
   obj=obj??v.obj;const e=E(v),p=v.pre;
   if(isTpl(v)){const t=obj.slice(1),v3=T3[v.root],[a,b]=t.split("{v}");
     if(v.ins){if(mode==="ok")return build([a,[p+v3,"vv"],b]);if(mode==="bad1")return build([a,v3,b.replace(/\.$/," "+p+".")]);return build([a,p+" "+v3,b])}
@@ -323,11 +341,19 @@ function makeQuiz(id,practice){
   const opts=[good,sent(v,F,"bad1").txt,sib?sent(sib,F,"ok",v.obj).txt.replace(/^Ich \S+ /,F===1?"Ich "+md(v)+" ":"$&"):sent(v,F,"bad2").txt].filter((y,i,a)=>a.indexOf(y)===i);
   return {k:"q",id,F,head:`<div class="tag">выбери правильную фразу${FHINT[F]?" · "+FHINT[F]:""}</div><div class="q">«${esc(v.ru)}»</div><div class="sub">лицо: ich</div>`,opts:shuf(opts),good,say:good.replace("…, ","")};
 }
-function introPrefix(x){
-  S.intro.push(x.p);
-  S.it[x.id]={lv:0,due:S.n+3};
-  x.vs.forEach((v,k)=>{S.it[v.id]={lv:0,due:S.n+1+k*2}});
+function introPrefix(x,only){
+  if(!S.it[x.id])S.it[x.id]={lv:0,due:S.n+3};
+  const vs=only?[only]:x.vs;
+  if(only){S.part=S.part||[];if(!S.part.includes(x.p))S.part.push(x.p)}else{S.intro.push(x.p);S.part=(S.part||[]).filter(p=>p!==x.p)}
+  vs.forEach((v,k)=>{if(!S.it[v.id])S.it[v.id]={lv:0,due:S.n+1+k*2}});
   save();
+}
+// порядок: 1) твои 24 (по одному глаголу на приставку), 2) остальные глаголы этих приставок, 3) неотделяемые приставки
+function nextIntro(){
+  const part=S.part||[],has=x=>S.intro.includes(x.p)||part.includes(x.p);
+  const a=PX.find(x=>keyOf(x)&&!has(x));if(a)return {x:a,only:keyOf(a)};
+  const b=PX.find(x=>part.includes(x.p)&&!S.intro.includes(x.p));if(b)return {x:b,more:true};
+  const c=PX.find(x=>!S.intro.includes(x.p));return c?{x:c}:null;
 }
 let recent=[],lastPre="";
 function nextCard(){
@@ -341,12 +367,12 @@ function nextCard(){
   for(const [a,b] of PAIRS){const k="pair:"+a+b;if(S.intro.includes(a)&&S.intro.includes(b)&&!S.ex.includes(k)){S.ex.push(k);save();return {k:"pair",a,b}}}
   for(const r in byRoot){const k="fam:"+r,vs=byRoot[r].filter(v=>S.intro.includes(v.pre)&&!v.ins);if(vs.length>=3&&!S.ex.includes(k)&&S.n%3===0){S.ex.push(k);save();return {k:"fam",root:r}}}
   // 3) новая приставка, если сейчас учишь немного
-  const active=Object.keys(S.it).filter(id=>S.it[id].lv<3).length,nx=PX.find(x=>!S.intro.includes(x.p));
-  if(nx&&active<LIMIT){introPrefix(nx);return {k:"core",x:nx}}
+  const active=Object.keys(S.it).filter(id=>S.it[id].lv<3).length,nx=nextIntro();
+  if(nx&&active<LIMIT){introPrefix(nx.x,nx.only);return {k:nx.only?"core1":nx.more?"more":"core",x:nx.x,v:nx.only}}
   // 4) подтянуть ближайшее
   const soon=Object.keys(S.it).filter(id=>S.it[id].lv<5&&!recent.includes(id)).sort((a,b)=>S.it[a].due-S.it[b].due);
   if(soon.length){const id=soon.find(i=>pre(i)!==lastPre)||soon[0];S.it[id].due=S.n;return makeQuiz(id)}
-  if(nx){introPrefix(nx);return {k:"core",x:nx}}
+  if(nx){introPrefix(nx.x,nx.only);return {k:nx.only?"core1":nx.more?"more":"core",x:nx.x,v:nx.only}}
   // 5) всё выучено
   const all=Object.keys(S.it).filter(id=>!recent.includes(id));
   if(S.n%10===0||!all.length)return {k:"done"};const q=makeQuiz(pick(all));q.practice=true;return q;
@@ -358,30 +384,44 @@ function cardHTML(c){
   if(c.k==="core"){const x=c.x,ov=x.opp?PM[x.opp]:null,ex=x.vs.find(v=>!isTpl(v))||x.vs[0];
     return `<div class="fi"><span class="tag">${x.grp==="Неотделяемые"?"🔒 неотделяемая приставка":"новая приставка"}</span><div class="emo">${x.emo}</div><div class="big"><span class="p">${esc(x.p)}-</span></div><div class="mean">= ${esc(x.m)}</div>
     ${ov?`<div class="opp">↔ ${esc(ov.p)}- (${esc(ov.m)})</div>`:""}
-    <div class="vlist">${x.vs.map(v=>`<div class="vrow"><b>${vHTML(v)}</b> = ${esc(v.ru)}${v.glued?'<span class="glue">учить целиком</span>':""}<div class="l">+ ${esc(v.root)} (${esc(v.rootRu)}) → ${esc(v.logic)}</div></div>`).join("")}</div>
-    <div class="sub" style="margin-top:12px">${sent(ex,0,"ok").html}</div>
+    <div class="vlist">${x.vs.map(v=>`<div class="vrow"><b class="tw">${vHTML(v)}</b> = ${esc(v.ru)}${v.glued?'<span class="glue">учить целиком</span>':""}<div class="l">+ ${esc(v.root)} (${esc(v.rootRu)}) → ${esc(v.logic)}</div></div>`).join("")}</div>
+    <div class="sub tw" style="margin-top:12px">${sent(ex,0,"ok").html}</div>
     <div class="small" style="margin-top:4px">${esc(x.grp==="Неотделяемые"?RULEI:"Отделяемая: в обычной фразе приставка улетает в конец.")}</div>
-    <button class="say">🔊</button><div class="small" style="margin-top:10px">листай вверх ↑, дальше будут вопросы вперемешку</div></div>`}
+    <button class="say">🔊</button><div style="margin-top:10px"><button class="next know" data-knowc="1">✅ Знаю 100%</button></div><div class="small" style="margin-top:10px">листай вверх ↑, дальше будут вопросы вперемешку</div></div>`}
+  if(c.k==="core1"){const x=c.x,v=c.v,ov=x.opp?PM[x.opp]:null,n=PX.filter(y=>keyOf(y)).findIndex(y=>y===x)+1;
+    return `<div class="fi"><span class="tag">твой глагол ${n} из 24 · новая приставка</span><div class="emo">${x.emo}</div><div class="big"><span class="p">${esc(x.p)}-</span></div><div class="mean">= ${esc(x.m)}</div>
+    ${ov?`<div class="opp">↔ ${esc(ov.p)}- (${esc(ov.m)})</div>`:""}
+    <div class="vlist"><div class="vrow"><b class="tw">${vHTML(v)}</b> = ${esc(v.ru)}${v.glued?'<span class="glue">учить целиком</span>':""}<div class="l">+ ${esc(v.root)} (${esc(v.rootRu)}) → ${esc(v.logic)}</div></div></div>
+    <div class="sub tw" style="margin-top:12px">${sent(v,0,"ok").html}</div>
+    <div class="small" style="margin-top:4px">Отделяемая: в обычной фразе приставка улетает в конец.</div>
+    <button class="say">🔊</button><div style="margin-top:10px"><button class="next know" data-knowc="1">✅ Знаю 100%</button></div><div class="small" style="margin-top:10px">листай вверх ↑, дальше будут вопросы вперемешку</div></div>`}
+  if(c.k==="more"){const x=c.x,k=keyOf(x),vs=x.vs.filter(v=>v!==k);
+    return `<div class="fi"><span class="tag">ещё глаголы с приставкой</span><div class="emo">${x.emo}</div><div class="big"><span class="p">${esc(x.p)}-</span></div><div class="mean">= ${esc(x.m)}</div>
+    <div class="small" style="margin-top:6px">Ты уже знаешь: <b class="tw">${vHTML(k)}</b> = ${esc(k.ru)}. Та же логика:</div>
+    <div class="vlist">${vs.map(v=>`<div class="vrow"><b class="tw">${vHTML(v)}</b> = ${esc(v.ru)}${v.glued?'<span class="glue">учить целиком</span>':""}<div class="l">+ ${esc(v.root)} (${esc(v.rootRu)}) → ${esc(v.logic)}</div></div>`).join("")}</div>
+    <button class="say">🔊</button><div style="margin-top:10px"><button class="next know" data-knowc="1">✅ Эти знаю 100%</button></div></div>`}
   if(c.k==="pair"){const A=PM[c.a],B=PM[c.b],rows=A.vs.map(v=>[v,B.vs.find(w=>w.root===v.root)]).filter(r=>r[1]);
     return `<div class="fi"><span class="tag">пара-противоположность</span><div class="big"><span class="p">${esc(A.p)}-</span> ↔ <span class="p">${esc(B.p)}-</span></div><div class="mean">${esc(A.m)} ↔ ${esc(B.m)}</div>
-    <div class="vlist">${rows.length?rows.map(([a,b])=>`<div class="vrow"><b>${vHTML(a)}</b> = ${esc(a.ru)}<br><b>${vHTML(b)}</b> = ${esc(b.ru)}</div>`).join(""):`<div class="vrow">${A.vs.slice(0,2).map(v=>`<b>${vHTML(v)}</b> = ${esc(v.ru)}`).join("<br>")}<br>${B.vs.slice(0,2).map(v=>`<b>${vHTML(v)}</b> = ${esc(v.ru)}`).join("<br>")}</div>`}</div>
+    <div class="vlist">${rows.length?rows.map(([a,b])=>`<div class="vrow"><b class="tw">${vHTML(a)}</b> = ${esc(a.ru)}<br><b class="tw">${vHTML(b)}</b> = ${esc(b.ru)}</div>`).join(""):`<div class="vrow">${A.vs.slice(0,2).map(v=>`<b>${vHTML(v)}</b> = ${esc(v.ru)}`).join("<br>")}<br>${B.vs.slice(0,2).map(v=>`<b>${vHTML(v)}</b> = ${esc(v.ru)}`).join("<br>")}</div>`}</div>
     <div class="small" style="margin-top:10px">Корень тот же, приставка разворачивает смысл в обратную сторону.</div><button class="say">🔊</button></div>`}
   if(c.k==="fam"){const vs=byRoot[c.root].filter(v=>S.intro.includes(v.pre));
     return `<div class="fi"><span class="tag">один корень, разные приставки</span><div class="big">${esc(c.root)}</div><div class="mean">= ${esc(vs[0].rootRu)}</div>
-    <div class="vlist">${vs.map(v=>`<div class="vrow"><b>${vHTML(v)}</b> = ${esc(v.ru)}<div class="l">${esc(v.pre)} = ${esc(v.px.m)}</div></div>`).join("")}</div>
+    <div class="vlist">${vs.map(v=>`<div class="vrow"><b class="tw">${vHTML(v)}</b> = ${esc(v.ru)}<div class="l">${esc(v.pre)} = ${esc(v.px.m)}</div></div>`).join("")}</div>
     <div class="small" style="margin-top:10px">Смысл меняет только приставка. Знаешь образ, значит понимаешь глагол.</div><button class="say">🔊</button></div>`}
   if(c.k==="done"){const nx=Object.values(S.it).filter(s=>s.rd).map(s=>s.rd).sort((a,b)=>a-b)[0];
     return `<div class="fi"><div class="emo">🎉</div><div class="big">Всё, что нужно сейчас, повторено</div><div class="sub">Выученное вернётся на повтор через 1 день, 3, 7, 14 и 30 дней.${nx?`<br>Ближайший повтор: <b>${new Date(nx).toLocaleString("ru",{day:"numeric",month:"long",hour:"2-digit",minute:"2-digit"})}</b>.`:""}</div><div class="small" style="margin-top:10px">Листай дальше, чтобы потренироваться ещё.</div></div>`}
-  return `<div class="fi">${c.head}${c.id?`<div class="small">${lvl(c.id)}</div>`:""}<div class="opts${c.row?" row":""}">${c.opts.map((o,i)=>`<button class="opt" data-i="${i}">${esc(o)}</button>`).join("")}<button class="opt idk" data-i="-1" style="text-align:center;font-size:15px;min-height:44px;opacity:.85">🤷 Не знаю, объясни</button></div><div class="exp"></div><button class="say" hidden>🔊</button><div class="go" hidden><button class="next">Дальше ↓</button></div></div>`;
+  return `<div class="fi">${c.head}${c.id?`<div class="small">${lvl(c.id)}</div>`:""}<div class="opts${c.row?" row":""}">${c.opts.map((o,i)=>`<button class="opt" data-i="${i}">${esc(o)}</button>`).join("")}<button class="opt idk" data-i="-1" style="text-align:center;font-size:15px;min-height:44px;opacity:.85">🤷 Не знаю, объясни</button></div><div class="kn"><button class="next know" data-know="1">✅ Знаю 100%</button></div><div class="exp tw"></div><button class="say" hidden>🔊</button><div class="go" hidden><button class="next">Дальше ↓</button></div></div>`;
 }
 function sayText(c){
+  if(c.k==="core1")return c.v.verb+". "+sent(c.v,0,"ok").txt;
+  if(c.k==="more")return c.x.vs.map(v=>v.verb).join(". ");
   if(c.k==="core")return c.x.vs.map(v=>v.verb).join(". ");
   if(c.k==="pair"){const A=PM[c.a],B=PM[c.b];return A.vs.concat(B.vs).map(v=>v.verb).join(". ")}
   if(c.k==="fam")return byRoot[c.root].filter(v=>S.intro.includes(v.pre)).map(v=>v.verb).join(". ");
   return c.say||"";
 }
 const feed=$("#feed");
-function add(){const c=nextCard(),el=document.createElement("section");el.className="fc c"+(col++%5)+(c.k==="core"||c.k==="pair"||c.k==="fam"?" tall":"");el._c=c;el.innerHTML=cardHTML(c);feed.appendChild(el);io.observe(el);return el}
+function add(){const c=nextCard(),el=document.createElement("section");el.className="fc c"+(col++%5)+(c.k==="core"||c.k==="core1"||c.k==="more"||c.k==="pair"||c.k==="fam"?" tall":"");el._c=c;el.innerHTML=cardHTML(c);feed.appendChild(el);io.observe(el);return el}
 function remember(id){if(!id)return;recent.push(id);if(recent.length>3)recent.shift();lastPre=id.startsWith("P:")?id.slice(2):VM[id].pre}
 const io=new IntersectionObserver(es=>es.forEach(e=>{if(!e.isIntersecting||(e.intersectionRatio<.55&&e.intersectionRect.height<feed.clientHeight*.5))return;const el=e.target;
   if(el._seen)return;el._seen=1;const c=el._c;
@@ -391,9 +431,13 @@ const io=new IntersectionObserver(es=>es.forEach(e=>{if(!e.isIntersecting||(e.in
 feed.addEventListener("click",e=>{
   const el=e.target.closest(".fc");if(!el)return;const c=el._c;
   if(e.target.closest(".say")){say(sayText(c),true);return}
+  if(e.target.closest("[data-knowc]")){const x=c.x,vs=c.k==="core1"?[c.v]:c.k==="more"?x.vs.filter(v=>v!==keyOf(x)):x.vs;if(c.k!=="more")know(x.id);vs.forEach(v=>know(v.id));
+    const b=e.target.closest("[data-knowc]");b.textContent="✓ Отмечено: вернётся на проверку через неделю";b.disabled=true;let n=el.nextElementSibling;if(!n)n=add();n.scrollIntoView({behavior:"smooth"});return}
+  if(e.target.closest("[data-know]")){if(el._done)return;el._done=1;know(c.id);remember(c.id);e.target.closest(".kn").innerHTML='<div class="small">✓ Отмечено как выученное. Вернётся на проверку через неделю.</div>';const n=add();n.scrollIntoView({behavior:"smooth"});return}
   if(e.target.closest(".next")){const n=el.nextElementSibling;if(n)n.scrollIntoView({behavior:"smooth"});return}
   const b=e.target.closest(".opt");if(!b||c.k!=="q"||el._done)return;el._done=1;
   const i=+b.dataset.i,ok=i>=0&&c.opts[i]===c.good;
+  const kn=el.querySelector(".kn");if(kn)kn.remove();el.querySelector(".opts").classList.add("tw");
   b.classList.add(ok?"good":"bad");el.querySelectorAll(".opt").forEach(x=>{if(+x.dataset.i>=0&&c.opts[+x.dataset.i]===c.good)x.classList.add("good")});
   remember(c.id);
   if(c.practice&&ok){S.ok++;S.streak++;save();bar()}else grade(c.id,ok);
@@ -408,15 +452,16 @@ feed.addEventListener("click",e=>{
 function ref(){
   const groups=[...new Set(PX.map(x=>x.grp))],GN={"Направление":"Куда? Направление","Вместе":"С кем? Вместе и участие","Время":"Когда? Порядок и время","Как":"Особые и склеившиеся","Неотделяемые":"Неотделяемые: никогда не отрываются"};
   const dot=id=>lvOf(id)>=3?"✅":lvOf(id)>=0?"🟡":"⚪";
-  $("#ref").innerHTML=`<h2>Логика приставок</h2><div class="small">Образ приставки + смысл корня = смысл глагола. ✅ выучено · 🟡 учишь · ⚪ ещё не было</div>
+  $("#ref").innerHTML=`<h2>Логика приставок</h2><div class="small">Образ приставки + смысл корня = смысл глагола. ✅ выучено · 🟡 учишь · ⚪ ещё не было. Нажми на глагол, чтобы услышать и увидеть перевод.</div>
+  <div class="small" style="margin-top:6px"><b>Как считается прогресс:</b> ✅ = элемент (приставка или глагол) угадан верно 3 раза подряд вразнобой. ⏳ = примерно столько минут ответов осталось, чтобы выучить всё. Порядок: сначала 24 глагола из твоих упражнений, потом остальные глаголы этих же приставок, потом неотделяемые.</div>
   <h3>Пары-противоположности</h3><div class="pairs">${PAIRS.map(([a,b])=>`<span><b class="p">${a}-</b> ${esc(PM[a].m)} ↔ <b class="p">${b}-</b> ${esc(PM[b].m)}</span>`).join("")}</div>
-  ${groups.map(g=>`<h3>${esc(GN[g]||g)}</h3><div class="rg">${PX.filter(x=>x.grp===g).map(x=>`<div class="rc"><div class="h"><span class="p">${esc(x.p)}-</span> <small>${esc(x.m)}</small> ${x.emo}</div><ul>${x.vs.map(v=>`<li>${dot(v.id)} <b>${vHTML(v)}</b> = ${esc(v.ru)}${v.glued?' <span class="glue">целиком</span>':""}<br><span class="small">${esc(v.root)} (${esc(v.rootRu)}): ${esc(v.logic)}</span></li>`).join("")}</ul>${x.opp?`<div class="st">↔ ${esc(x.opp)}-</div>`:""}</div>`).join("")}</div>`).join("")}
+  ${groups.map(g=>`<h3>${esc(GN[g]||g)}</h3><div class="rg">${PX.filter(x=>x.grp===g).map(x=>`<div class="rc"><div class="h"><span class="p">${esc(x.p)}-</span> <small>${esc(x.m)}</small> ${x.emo}</div><ul>${x.vs.map(v=>`<li>${dot(v.id)} <b class="tw">${vHTML(v)}</b> = ${esc(v.ru)}${v.glued?' <span class="glue">целиком</span>':""}<br><span class="small">${esc(v.root)} (${esc(v.rootRu)}): ${esc(v.logic)}</span></li>`).join("")}</ul>${x.opp?`<div class="st">↔ ${esc(x.opp)}-</div>`:""}</div>`).join("")}</div>`).join("")}
   <h3>Один корень — разные приставки</h3><div class="rg">${Object.keys(byRoot).filter(r=>byRoot[r].length>=3).map(r=>`<div class="rc"><div class="h">${esc(r)} <small>${esc(byRoot[r][0].rootRu)}</small></div><ul>${byRoot[r].map(v=>`<li><b>${vHTML(v)}</b> = ${esc(v.ru)}</li>`).join("")}</ul></div>`).join("")}</div>`;
 }
 $("#refBtn").onclick=()=>{const r=$("#ref"),on=!r.classList.contains("on");if(on){ref();r.scrollTop=0}r.classList.toggle("on",on);$("#refBtn").textContent=on?"✕ Закрыть":"📖 Логика";$("#refBtn").classList.toggle("on",on)};
 
 // ---------- прогресс ----------
-function bar(){const s=summary();$("#pPre").textContent=`🧩 ${s.pre}/${s.preT}`;$("#pVerb").textContent=`🔤 ${s.verb}/${s.verbT}`;
+function bar(){const s=summary();$("#pPre").textContent=`✅ ${s.learned} из ${s.total}`;$("#pVerb").textContent=s.min?`⏳ ~${s.min} мин`:"🎉 всё";
   const tot=[...PX,...V].reduce((a,x)=>a+Math.min(3,Math.max(0,lvOf(x.id))),0);$("#mbar").style.width=tot/((PX.length+V.length)*3)*100+"%";$("#snd").textContent=S.snd?"🔊":"🔇"}
 $("#snd").onclick=()=>{S.snd=!S.snd;save();bar();if(S.snd)say("Los geht's!",true)};
 
@@ -440,10 +485,12 @@ function say(t,fromTap){
 document.addEventListener("keydown",e=>{if($("#ref").classList.contains("on"))return;const h=feed.clientHeight;if(e.key==="ArrowDown"){e.preventDefault();feed.scrollBy({top:h,behavior:"smooth"})}if(e.key==="ArrowUp"){e.preventDefault();feed.scrollBy({top:-h,behavior:"smooth"})}});
 
 
+window.__T={V,PX,sent,makeQuiz};
 bar();add();feed.focus();
 }
 
 </script>
+<script src="gloss.js"></script>
 <script src="app.js"></script>
 </body>
 </html>
