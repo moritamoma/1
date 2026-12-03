@@ -1,5 +1,5 @@
 // Кэш для работы без интернета. При изменении файлов увеличь номер версии.
-const V = "deutsch-v7";
+const V = "deutsch-v8";
 const FILES = ["./", "index.html", "prefixes.html", "words.html", "conj.html", "tesha.html", "gloss.js", "app.js", "manifest.json", "icon-192.png", "icon-512.png"];
 self.addEventListener("install", e => {
   e.waitUntil(caches.open(V).then(c => c.addAll(FILES.map(f => new Request(f, {cache: "reload"})))).then(() => self.skipWaiting()));
