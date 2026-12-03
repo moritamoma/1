@@ -57,12 +57,15 @@ button{font-family:inherit}
 table.t{width:100%;border-collapse:collapse;font-size:15px}table.t td{padding:5px 4px;border-bottom:1px solid var(--line);vertical-align:top}
 #ref{position:fixed;inset:0;z-index:28;background:var(--bg);overflow-y:auto;padding:64px max(4vw,14px) 90px;display:none}#ref.on{display:block}
 #ref h2{font:800 24px Rubik,sans-serif;margin:18px 0 6px}
+.cd{position:relative}.star{position:absolute;top:10px;right:10px;border:0;background:var(--card);border-radius:99px;width:44px;height:44px;font-size:22px;cursor:pointer;box-shadow:0 2px 6px rgba(0,0,0,.12);color:var(--ink)}
+.skip{background:transparent;color:var(--ink);border:1.5px solid currentColor;border-radius:99px;min-height:42px;padding:0 14px;font:600 14px "Golos Text",sans-serif;cursor:pointer;opacity:.85}
+#ref .st{border:0;background:none;font-size:20px;cursor:pointer;color:var(--ink)}
 @media(max-width:400px){.pill{padding:6px 9px;font-size:13px}}
 @media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
 </style>
 </head>
 <body>
-<div class="bar"><div class="bl"><span class="pill" id="pL">✅ 0</span><span class="pill" id="pT">⏳ …</span><button class="pill" id="snd" aria-label="Автоозвучка">🔇</button></div><button class="pill" id="refBtn">📖 Всё</button></div>
+<div class="bar"><div class="bl"><span class="pill" id="pL">✅ 0</span><span class="pill" id="pT">⏳ …</span><button class="pill" id="snd" aria-label="Автоозвучка">🔇</button><button class="pill" id="favBtn" aria-label="Избранное">⭐ 0</button></div><button class="pill" id="refBtn" aria-label="Всё">📖</button></div>
 <div class="mbar"><i id="mbar"></i></div><div id="rl"></div>
 <main id="stage"></main>
 <div id="ref"></div>
@@ -210,7 +213,7 @@ const IM=Object.fromEntries(ITEMS.map(x=>[x.id,x]));
 // ---------- состояние ----------
 // st: 0 = учим, 1..4 = выучено (ступень повтора). due = номер карточки, когда показать снова.
 const KEY="tesha-v1",LEARN=2,ACTIVE=6,REV=[20,60,150,400,800],BREAK=3*864e5;
-let S={c:0,it:{},snd:false,last:0,ok:0};
+let S={c:0,it:{},snd:false,last:0,ok:0,fav:{},mode:"all"};
 try{const s=JSON.parse(localStorage.getItem(KEY));if(s)S={...S,...s}}catch(e){}
 let resetN=0;
 if(S.last&&Date.now()-S.last>BREAK){const ids=Object.keys(S.it).filter(id=>S.it[id].st>=1);
@@ -229,6 +232,9 @@ function know(id){const s=S.it[id]||(S.it[id]={st:0,ok:0,due:0});s.st=2;s.ok=LEA
 // ---------- выбор следующей карточки ----------
 let last=null,showBreak=resetN>0,rulesShown=!!S.rules;
 function nextCard(){
+  if(S.mode==="fav"&&rulesShown&&!showBreak){S.c++;const f=Object.keys(S.fav).filter(id=>IM[id]);if(!f.length)return {k:"favEmpty"};
+    const pool=f.filter(id=>id!==last||f.length===1).sort((a,b)=>((S.it[a]||{}).due||0)-((S.it[b]||{}).due||0));
+    const id=pool[0];if(!S.it[id]){S.it[id]={st:0,ok:0,due:S.c};save()}return quiz(id)}
   if(!rulesShown){rulesShown=true;return {k:"rule"}}
   if(showBreak){showBreak=false;return {k:"break",n:resetN}}
   S.c++;
@@ -252,7 +258,7 @@ function quiz(id,fresh){const x=IM[id],s=S.it[id]||{st:0,ok:0},lv=s.st>=1?2:(s.o
 }
 
 // ---------- разметка ----------
-const knowBtn=id=>`<div class="row kb"><button class="know" data-know="${esc(id)}">✅ Знаю 100%</button></div>`;
+const knowBtn=id=>`<div class="row kb"><button class="know" data-know="${esc(id)}">✅ Знаю 100%</button><button class="skip" data-skip="1">⏭ Пропустить</button></div>`;
 const idk=`<div class="row kb"><button class="btn ghost" data-idk="1">🤷 Не знаю</button></div>`;
 const dots=id=>{const s=S.it[id];const n=s?(s.st>=1?LEARN:s.ok||0):0;return `<span class="dots">${[0,1].map(i=>`<i class="${i<n?"on":""}"></i>`).join("")}</span>${s&&s.st>=1?" · 🔁 повтор":""}`};
 const vHTML=v=>`<span class="p">${esc(v.p)}</span>${esc(v.verb.slice(v.p.length))}`;
@@ -263,8 +269,9 @@ function cardHTML(c){
     <p class="ex">Wann <span class="vb">stehst</span> du <b class="p">auf</b>?</p><p class="small">В вопросе приставка тоже в конце.</p>
     <p class="ex">Ich muss früh <b class="p">aufstehen</b>.</p><p class="small">С модальным глаголом приставка не отделяется: глагол целиком в конце.</p></div>
     <div class="box tw"><p><b>8 неотделяемых приставок:</b> be-, emp-, ent-, er-, ge-, miss-, ver-, zer-. Они никогда не отрываются.</p><p class="small">durch-, über-, um-, unter-, wider-, wieder- бывают и такими, и такими: зависит от глагола и ударения.</p></div>
-    <div class="box"><p class="small">Здесь только материал с фото: ${TV.length} глаголов из таблицы, правила и ${SS.filter(s=>/[123]/.test(s.g)).length} фраз из трёх заданий. Каждое выучено после ${LEARN} верных ответов подряд. Выученное возвращается через ${REV[0]}, ${REV[1]}, ${REV[2]} карточек. Если не заходил ${BREAK/864e5} дня и больше, сначала быстро повторяем всё выученное.</p></div>
+    <div class="box"><p class="small">Здесь только материал с фото: ${TV.length} глаголов из таблицы, правила и ${SS.filter(s=>/[123]/.test(s.g)).length} фраз из трёх заданий. Каждое выучено после ${LEARN} верных ответов подряд. Выученное возвращается через ${REV[0]}, ${REV[1]}, ${REV[2]} карточек. Если не заходил ${BREAK/864e5} дня и больше, сначала быстро повторяем всё выученное.</p><p class="small">☆ в углу карточки добавляет её в избранное, а кнопка ⭐ сверху включает режим «только избранное». «⏭ Пропустить» или свайп влево просто листает дальше, без ошибки.</p></div>
     <div class="row"><button class="btn" data-next="rule">Поехали →</button></div>`;
+  if(c.k==="favEmpty")return `<div class="emo">⭐</div><div class="big">Избранное пустое</div><div class="sub">Нажми ☆ в углу любой карточки или в списке «📖», и она попадёт сюда.</div><div class="row"><button class="btn" data-mode="all">← Учить всё подряд</button></div>`;
   if(c.k==="break")return `<div class="emo">👋</div><div class="big">С возвращением!</div><div class="mean">Ты не заходил больше ${BREAK/864e5} дней</div><div class="sub">Сначала быстро повторим всё выученное: ${c.n} шт. Потом пойдём дальше.</div><div class="row"><button class="btn" data-next="b">Начать повтор →</button></div>`;
   if(c.k==="learnV"){const v=c.x.v,n=TV.indexOf(v)+1;return `<span class="tag">из таблицы · ${n} из ${TV.length}</span><div class="big">${vHTML(v)}</div><div class="mean">= ${esc(v.ru)}</div><div class="sub">приставка <b class="p">${esc(v.p)}-</b> отделяется</div>
     <div class="row"><button class="mini" data-say="${esc(v.verb)}">🔊</button></div><div class="row"><button class="btn" data-next="l">Запомнил →</button></div>${knowBtn(c.x.id)}`}
@@ -291,14 +298,25 @@ function feedback(c,ok){let h="",sayT="";
 // ---------- отрисовка ----------
 const stage=$("#stage");let C=null,timer=0,col=0;
 function show(){clearTimeout(timer);C=nextCard();if(C.id)last=C.id;
-  stage.innerHTML=`<div class="cd c${col++%5}">${cardHTML(C)}</div>`;window.scrollTo(0,0);bar();
+  const fid=C.id||(C.x&&C.x.id);
+  stage.innerHTML=`<div class="cd c${col++%5}">${fid?`<button class="star" data-fav="${esc(fid)}" aria-label="В избранное">${S.fav[fid]?"⭐":"☆"}</button>`:""}${S.mode==="fav"&&fid?'<span class="tag">⭐ избранное</span><br>':""}${cardHTML(C)}</div>`;window.scrollTo(0,0);bar();
   if(S.snd){if(C.k==="learnV")say(C.x.v.verb);else if(C.k==="V"&&C.t==="de")say(C.x.v.verb);else if(C.k==="S")say(C.x.verb)}}
 function done(ok){if(C.answered)return;C.answered=1;grade(C.id,ok);
   stage.querySelectorAll(".kb").forEach(x=>x.remove());stage.querySelectorAll(".opts").forEach(x=>x.classList.add("tw"));
   const f=feedback(C,ok);stage.querySelector(".fb").innerHTML=f.html;if(S.snd&&f.sayT)say(f.sayT);
   if(ok)timer=setTimeout(()=>{if(C&&C.answered)show()},S.snd?2800:1800);else stage.querySelector(".fb").scrollIntoView({behavior:"smooth",block:"nearest"})}
 function markGood(){stage.querySelectorAll(".opt").forEach(x=>{if(C.opts[+x.dataset.i]===C.good)x.classList.add("good")})}
+function skip(){const id=C.id||(C.x&&C.x.id);if(id&&S.it[id]&&!C.answered)S.it[id].due=Math.max(S.it[id].due,S.c+5);save();show()}
+function toggleFav(id){if(S.fav[id])delete S.fav[id];else S.fav[id]=1;save();bar()}
+function setMode(m){S.mode=m;save();show()}
+// свайп влево = пропустить
+{let x0=null,y0=0;stage.addEventListener("touchstart",e=>{const t=e.touches[0];x0=t.clientX;y0=t.clientY},{passive:true});
+ stage.addEventListener("touchend",e=>{if(x0==null)return;const t=e.changedTouches[0],dx=t.clientX-x0,dy=t.clientY-y0;x0=null;
+   if(dx<-70&&Math.abs(dy)<60&&!(e.target.closest&&e.target.closest(".tiles")))skip()},{passive:true});}
 stage.addEventListener("click",e=>{const t=e.target;
+  const fv=t.closest("[data-fav]");if(fv){toggleFav(fv.dataset.fav);fv.textContent=S.fav[fv.dataset.fav]?"⭐":"☆";return}
+  if(t.closest("[data-skip]")){skip();return}
+  const md=t.closest("[data-mode]");if(md){setMode(md.dataset.mode);return}
   const sy=t.closest("[data-say]");if(sy){say(sy.dataset.say);return}
   const nx=t.closest("[data-next]");if(nx){if(C.k==="rule"){S.rules=1;save()}show();return}
   const kn=t.closest("[data-know]");if(kn){know(kn.dataset.know);show();return}
@@ -315,15 +333,16 @@ stage.addEventListener("click",e=>{const t=e.target;
 
 // ---------- всё на одной странице ----------
 function ref(){const d=id=>isL(id)?"✅":S.it[id]?"🟡":"⚪";
-  $("#ref").innerHTML=`<h2>Таблица приставок</h2><p class="small">✅ выучено · 🟡 учишь · ⚪ ещё не было. Нажми на слово: перевод и звук.</p><div class="box"><table class="t">${TV.map(v=>`<tr><td>${d("V:"+v.verb)}</td><td><b class="p">${esc(v.p)}-</b></td><td class="tw"><b>${esc(v.verb)}</b></td><td>${esc(v.ru)}</td></tr>`).join("")}</table></div>
-  ${["r","q","m","1","2","3"].map(g=>`<h2>${esc(GRP[g])}</h2><div class="box">${SS.filter(s=>s.g===g).map(s=>`<p>${d("T:"+s.i)} <span class="ex tw">${shtml(s)}</span> <button class="mini" data-say="${esc(s.good)}">🔊</button><br><span class="small">${esc(s.ru)}</span></p>`).join("")}</div>`).join("")}`}
-$("#refBtn").onclick=()=>{const r=$("#ref"),on=!r.classList.contains("on");if(on){ref();r.scrollTop=0}r.classList.toggle("on",on);$("#refBtn").textContent=on?"✕ Закрыть":"📖 Всё";$("#refBtn").classList.toggle("on",on)};
-$("#ref").addEventListener("click",e=>{const b=e.target.closest("[data-say]");if(b)say(b.dataset.say)});
+  $("#ref").innerHTML=`<h2>Таблица приставок</h2><p class="small">☆ добавляет в избранное. ✅ выучено · 🟡 учишь · ⚪ ещё не было. Нажми на слово: перевод и звук.</p><div class="box"><table class="t">${TV.map(v=>`<tr><td>${d("V:"+v.verb)}<button class="st" data-st="V:${esc(v.verb)}">${S.fav["V:"+v.verb]?"⭐":"☆"}</button></td><td><b class="p">${esc(v.p)}-</b></td><td class="tw"><b>${esc(v.verb)}</b></td><td>${esc(v.ru)}</td></tr>`).join("")}</table></div>
+  ${["r","q","m","1","2","3"].map(g=>`<h2>${esc(GRP[g])}</h2><div class="box">${SS.filter(s=>s.g===g).map(s=>`<p>${d("T:"+s.i)}<button class="st" data-st="T:${s.i}">${S.fav["T:"+s.i]?"⭐":"☆"}</button> <span class="ex tw">${shtml(s)}</span> <button class="mini" data-say="${esc(s.good)}">🔊</button><br><span class="small">${esc(s.ru)}</span></p>`).join("")}</div>`).join("")}`}
+$("#refBtn").onclick=()=>{const r=$("#ref"),on=!r.classList.contains("on");if(on){ref();r.scrollTop=0}r.classList.toggle("on",on);$("#refBtn").textContent=on?"✕":"📖";$("#refBtn").classList.toggle("on",on)};
+$("#ref").addEventListener("click",e=>{const st=e.target.closest("[data-st]");if(st){toggleFav(st.dataset.st);st.textContent=S.fav[st.dataset.st]?"⭐":"☆";return}const b=e.target.closest("[data-say]");if(b)say(b.dataset.say)});
 
-function bar(){const s=summary();$("#pL").textContent=`✅ ${s.learned} из ${s.total}`;$("#pT").textContent=s.min?`⏳ ~${s.min} мин`:"🎉 всё";$("#snd").textContent=S.snd?"🔊":"🔇";
+function bar(){const s=summary();$("#pL").textContent=`✅ ${s.learned} из ${s.total}`;$("#pT").textContent=s.min?`⏳ ~${s.min} мин`:"🎉 всё";$("#snd").textContent=S.snd?"🔊":"🔇";const nf=Object.keys(S.fav||{}).length;$("#favBtn").textContent=`⭐ ${nf}`;$("#favBtn").classList.toggle("on",S.mode==="fav");
   $("#mbar").style.width=s.learned/s.total*100+"%";
   const nx=Object.values(S.it).filter(x=>x.st>=1).map(x=>x.due-S.c).filter(n=>n>0).sort((a,b)=>a-b)[0];
   $("#rl").textContent=`выучено ${s.learned} из ${s.total}`+(nx?` · следующий повтор выученного через ${nx} карт.`:"")}
+$("#favBtn").onclick=()=>{if($("#ref").classList.contains("on"))$("#refBtn").click();setMode(S.mode==="fav"?"all":"fav")};
 $("#snd").onclick=()=>{S.snd=!S.snd;save();bar();if(S.snd)say("Los geht's!")};
 function say(t){if(window.DE&&DE.speak)DE.speak(t,.85)}
 
