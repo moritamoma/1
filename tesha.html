@@ -1,0 +1,337 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Приставки тёща</title>
+<link rel="manifest" href="manifest.json"><meta name="theme-color" content="#1a1917"><link rel="icon" href="icon-192.png"><link rel="apple-touch-icon" href="icon-192.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Rubik:wght@500;700;800&family=Golos+Text:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+/* Только материал с фото: таблица 24 приставок, правила порядка слов, неотделяемые приставки, 3 задания на перевод.
+   Повторы считаются по карточкам, а не по дням. */
+:root{color-scheme:light dark;--bg:light-dark(#fbfaf7,#141312);--card:light-dark(#fff,#1f1d1b);--ink:light-dark(#1a1917,#f1eee9);--mute:light-dark(#4f4a43,#c2bcb2);--red:light-dark(#d1261f,#ff6b5d);--ok:light-dark(#1f7a43,#4fc27f);--okbg:light-dark(#e3f4e9,#16301f);--badbg:light-dark(#fde7e4,#3a1916);--line:light-dark(#e6e1d8,#34302c)}
+*{box-sizing:border-box;min-width:0}
+[hidden]{display:none!important}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 "Golos Text",system-ui,sans-serif}
+button{font-family:inherit}
+.bar{position:sticky;top:0;z-index:25;display:flex;justify-content:space-between;align-items:center;gap:6px;padding:10px max(3vw,10px);background:var(--bg)}
+.bl{display:flex;gap:6px;flex-wrap:nowrap}
+.pill{background:var(--card);color:var(--ink);border-radius:99px;padding:7px 11px;font:700 14px Rubik,sans-serif;box-shadow:0 2px 8px rgba(0,0,0,.12);border:0;min-height:38px;cursor:pointer;white-space:nowrap}
+.pill.on{background:var(--ink);color:var(--bg)}
+.mbar{height:5px;background:var(--line)}.mbar i{display:block;height:100%;width:0;background:var(--ok);transition:width .4s}
+#rl{font-size:13px;color:var(--mute);text-align:center;padding:4px 10px 0}
+#stage{min-height:calc(100vh - 90px);display:grid;place-items:start center;padding:12px max(4vw,14px) 90px}
+.cd{width:100%;max-width:560px;border-radius:24px;padding:20px 18px;text-align:center;animation:in .25s both}
+@keyframes in{from{opacity:0;transform:translateY(12px)}}
+.c0{background:light-dark(#ffd84d,#3d3210)}.c1{background:light-dark(#ffb199,#3f1f17)}.c2{background:light-dark(#9fd9ff,#122c3d)}.c3{background:light-dark(#c9b8ff,#251d40)}.c4{background:light-dark(#a8e9c0,#14301f)}
+.tag{display:inline-block;font:700 13px "Golos Text",sans-serif;background:var(--ink);color:var(--bg);border-radius:99px;padding:4px 12px;margin-bottom:10px}
+.emo{font-size:48px;line-height:1;margin-bottom:6px}
+.big{font:800 clamp(30px,8.5vw,46px)/1.08 Rubik,sans-serif;margin:2px 0 6px;overflow-wrap:anywhere}
+.p{color:var(--red)}
+.mean{font:700 clamp(18px,5vw,23px)/1.3 Rubik,sans-serif}
+.q{font:700 clamp(20px,5.6vw,26px)/1.3 Rubik,sans-serif;margin:6px 0}
+.sub{color:var(--mute);margin-top:4px}
+.box{background:var(--card);border-radius:16px;padding:12px 14px;margin-top:12px;text-align:left}
+.box h3{font:700 17px Rubik,sans-serif;margin:0 0 6px}.box p{margin:5px 0}
+.ex{font:700 18px/1.35 Rubik,sans-serif}
+.vb{background:light-dark(#fff3c4,#3d3210);border-radius:6px;padding:0 4px}
+.opts{display:grid;gap:10px;margin-top:16px}
+.opts.g2{grid-template-columns:repeat(2,minmax(0,1fr))}
+.opt{font:600 17px/1.35 "Golos Text",sans-serif;min-height:54px;padding:10px 12px;border-radius:16px;border:0;background:var(--card);color:var(--ink);cursor:pointer;box-shadow:0 3px 0 rgba(0,0,0,.18);text-align:left;overflow-wrap:anywhere}
+.opts.g2 .opt{text-align:center;font:700 18px Rubik,sans-serif}
+.opt.good{background:var(--okbg);color:var(--ok);outline:3px solid var(--ok)}
+.opt.bad{background:var(--badbg);color:var(--red);outline:3px solid var(--red);animation:shake .35s}
+@keyframes shake{25%{transform:translateX(-6px)}75%{transform:translateX(6px)}}
+.tiles{display:flex;flex-wrap:wrap;gap:8px;justify-content:center;margin-top:12px;min-height:50px}
+.tile{border:0;border-radius:12px;background:var(--card);color:var(--ink);font:700 18px Rubik,sans-serif;padding:8px 12px;min-height:46px;cursor:pointer;box-shadow:0 2px 0 rgba(0,0,0,.15)}
+.ans{min-height:60px;background:rgba(255,255,255,.35);border-radius:14px;padding:6px;border:2px dashed var(--mute)}
+.btn{border:0;background:var(--ink);color:var(--bg);border-radius:14px;min-height:50px;padding:0 20px;font:700 17px Rubik,sans-serif;cursor:pointer}
+.btn.ghost{background:var(--card);color:var(--ink);box-shadow:0 2px 0 rgba(0,0,0,.12)}
+.row{display:flex;gap:8px;justify-content:center;flex-wrap:wrap;margin-top:14px}
+.know{background:transparent;color:var(--ink);border:1.5px solid currentColor;border-radius:99px;min-height:42px;padding:0 14px;font:600 14px "Golos Text",sans-serif;cursor:pointer;opacity:.85}
+.mini{border:0;background:var(--ink);color:var(--bg);border-radius:99px;width:38px;height:38px;font-size:16px;cursor:pointer;vertical-align:middle}
+.fb{margin-top:12px;text-align:left}.fb .t{font:700 18px Rubik,sans-serif}
+.small{font-size:14px;color:var(--mute)}
+.dots{display:inline-flex;gap:4px}.dots i{width:9px;height:9px;border-radius:50%;background:rgba(0,0,0,.18)}.dots i.on{background:var(--ok)}
+table.t{width:100%;border-collapse:collapse;font-size:15px}table.t td{padding:5px 4px;border-bottom:1px solid var(--line);vertical-align:top}
+#ref{position:fixed;inset:0;z-index:28;background:var(--bg);overflow-y:auto;padding:64px max(4vw,14px) 90px;display:none}#ref.on{display:block}
+#ref h2{font:800 24px Rubik,sans-serif;margin:18px 0 6px}
+@media(max-width:400px){.pill{padding:6px 9px;font-size:13px}}
+@media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<div class="bar"><div class="bl"><span class="pill" id="pL">✅ 0</span><span class="pill" id="pT">⏳ …</span><button class="pill" id="snd" aria-label="Автоозвучка">🔇</button></div><button class="pill" id="refBtn">📖 Всё</button></div>
+<div class="mbar"><i id="mbar"></i></div><div id="rl"></div>
+<main id="stage"></main>
+<div id="ref"></div>
+<script>
+// ====== Материал с фото ======
+// 1) Таблица «Основные отделяемые приставки»
+const TAB=`ab|abfahren|отъезжать
+an|anrufen|звонить
+auf|aufstehen|вставать
+aus|ausgehen|выходить
+ein|einkaufen|делать покупки
+mit|mitkommen|идти вместе
+nach|nachfragen|переспрашивать
+vor|vorlesen|читать вслух
+zu|zumachen|закрывать
+weg|weggehen|уходить
+zurück|zurückkommen|возвращаться
+weiter|weiterarbeiten|продолжать работать
+los|losfahren|отправляться
+her|herkommen|подходить сюда
+hin|hingehen|идти туда
+bei|beibringen|обучать
+fest|festhalten|крепко держать
+statt|stattfinden|состояться
+teil|teilnehmen|принимать участие
+zusammen|zusammenarbeiten|сотрудничать
+vorbei|vorbeikommen|заходить
+fern|fernsehen|смотреть телевизор
+hoch|hochheben|поднимать
+runter|runterfallen|падать вниз`;
+// 2) Фразы. Куски через «|». *глагол на 2-м месте, ^отделившаяся приставка, *be+suche = неотделяемая приставка.
+// Формат: группа ~ русская фраза ~ немецкая фраза ~ глагол
+const SEN=`r~Я встаю в 7 часов.~Ich|*stehe|um 7 Uhr|^auf.~aufstehen
+r~Я позвоню тебе завтра.~Ich|*rufe|dich|morgen|^an.~anrufen
+r~Он делает покупки в супермаркете.~Er|*kauft|im Supermarkt|^ein.~einkaufen
+r~Мы каждый вечер смотрим телевизор.~Wir|*sehen|jeden Abend|^fern.~fernsehen
+r~Она открывает окно.~Sie|*macht|das Fenster|^auf.~aufmachen
+r~Поезд отправляется в 10 часов.~Der Zug|*fährt|um 10 Uhr|^ab.~abfahren
+q~Когда ты встаёшь?~Wann|*stehst|du|^auf?~aufstehen
+q~Ты позвонишь мне завтра?~*Rufst|du|mich|morgen|^an?~anrufen
+q~Где ты делаешь покупки?~Wo|*kaufst|du|^ein?~einkaufen
+m~Я должен рано вставать.~Ich|muss|früh|aufstehen.~aufstehen
+m~Ты можешь позвонить мне завтра.~Du|kannst|mich|morgen|anrufen.~anrufen
+m~Мы хотим сегодня сделать покупки.~Wir|wollen|heute|einkaufen.~einkaufen
+1~Я встаю каждый день в семь часов.~Ich|*stehe|jeden Tag|um sieben Uhr|^auf.~aufstehen
+1~Моя мама покупает продукты в супермаркете.~Meine Mama|*kauft|im Supermarkt|Lebensmittel|^ein.~einkaufen
+1~Ты звонишь своей подруге каждый вечер.~Du|*rufst|deine Freundin|jeden Abend|^an.~anrufen
+1~Мы смотрим телевизор после ужина.~Wir|*sehen|nach dem Abendessen|^fern.~fernsehen
+1~Поезд отправляется в восемь часов.~Der Zug|*fährt|um acht Uhr|^ab.~abfahren
+1~Он открывает окно утром.~Er|*macht|morgens|das Fenster|^auf.~aufmachen
+1~Пожалуйста, закрой дверь!~*Mach|bitte|die Tür|^zu!~zumachen
+1~Когда ты возвращаешься домой?~Wann|*kommst|du|nach Hause|^zurück?~zurückkommen
+1~Учитель читает текст вслух.~Der Lehrer|*liest|den Text|^vor.~vorlesen
+1~Моя сестра убирает свою комнату по субботам.~Meine Schwester|*räumt|samstags|ihr Zimmer|^auf.~aufräumen
+1~Ты идёшь сегодня с нами?~*Kommst|du|heute|^mit?~mitkommen
+1~Урок начинается в девять часов.~Der Unterricht|*fängt|um neun Uhr|^an.~anfangen
+1~Мы забираем детей из школы.~Wir|*holen|die Kinder|von der Schule|^ab.~abholen
+1~Она выключает свет перед сном.~Sie|*schaltet|vor dem Schlafen|das Licht|^aus.~ausschalten
+1~Он принимает участие в соревновании.~Er|*nimmt|am Wettbewerb|^teil.~teilnehmen
+2~Я навещаю свою бабушку каждое воскресенье.~Ich|*be+suche|jeden Sonntag|meine Oma.~besuchen
+2~Мы заказываем пиццу в ресторане.~Wir|*be+stellen|im Restaurant|eine Pizza.~bestellen
+2~Ты понимаешь этот текст?~*Ver+stehst|du|diesen Text?~verstehen
+2~Он продаёт свою старую машину.~Er|*ver+kauft|sein altes Auto.~verkaufen
+2~Учитель объясняет новое правило.~Der Lehrer|*er+klärt|die neue Regel.~erklären
+2~Она часто забывает свои ключи.~Sie|*ver+gisst|oft|ihre Schlüssel.~vergessen
+2~Я получаю много писем.~Ich|*be+komme|viele Briefe.~bekommen
+2~Кому принадлежит эта сумка?~Wem|*ge+hört|diese Tasche?~gehören
+2~Мы оплачиваем счёт в ресторане.~Wir|*be+zahlen|die Rechnung|im Restaurant.~bezahlen
+2~Мой друг рекомендует мне эту книгу.~Mein Freund|*emp+fiehlt|mir|dieses Buch.~empfehlen
+2~Дети рассказывают интересную историю.~Die Kinder|*er+zählen|eine interessante Geschichte.~erzählen
+2~Мне нравится этот фильм.~Dieser Film|*ge+fällt|mir.~gefallen
+2~Родители разрешают детям играть в саду.~Die Eltern|*er+lauben|den Kindern,|im Garten zu spielen.~erlauben
+2~Почему ты не используешь компьютер?~Warum|*be+nutzt|du|den Computer|nicht?~benutzen
+2~Сильный ветер разрушает старый забор.~Der starke Wind|*zer+stört|den alten Zaun.~zerstören
+3~Мой брат встаёт каждый день в шесть часов.~Mein Bruder|*steht|jeden Tag|um sechs Uhr|^auf.~aufstehen
+3~Я не понимаю твой вопрос.~Ich|*ver+stehe|deine Frage|nicht.~verstehen
+3~Когда начинается фильм?~Wann|*fängt|der Film|^an?~anfangen
+3~Она получает много подарков на день рождения.~Sie|*be+kommt|viele Geschenke|zum Geburtstag.~bekommen
+3~Мы забираем нашего друга с вокзала.~Wir|*holen|unseren Freund|vom Bahnhof|^ab.~abholen
+3~Учитель объясняет ученикам домашнее задание.~Der Lehrer|*er+klärt|den Schülern|die Hausaufgabe.~erklären
+3~Почему ты не закрываешь окно?~Warum|*machst|du|das Fenster|nicht|^zu?~zumachen
+3~Моя сестра часто теряет свои ключи.~Meine Schwester|*ver+liert|oft|ihre Schlüssel.~verlieren
+3~Он приносит с собой бутылку воды.~Er|*bringt|eine Flasche Wasser|^mit.~mitbringen
+3~Мы заказываем два кофе и кусок торта.~Wir|*be+stellen|zwei Kaffee und ein Stück Torte.~bestellen
+3~Когда вы возвращаетесь из отпуска?~Wann|*kommt|ihr|aus dem Urlaub|^zurück?~zurückkommen
+3~Я рекомендую тебе этот ресторан.~Ich|*emp+fehle|dir|dieses Restaurant.~empfehlen
+3~Дети убирают свою комнату после школы.~Die Kinder|*räumen|nach der Schule|ihr Zimmer|^auf.~aufräumen
+3~Она рассказывает нам о своей семье.~Sie|*er+zählt|uns|über ihre Familie.~erzählen
+3~Мой отец включает телевизор вечером.~Mein Vater|*schaltet|abends|den Fernseher|^ein.~einschalten`;
+// неправильные варианты для фраз с модальными глаголами
+const MBAD={"Ich muss früh aufstehen.":["Ich muss früh stehe auf.","Ich muss auf früh stehen."],"Du kannst mich morgen anrufen.":["Du kannst mich morgen rufst an.","Du kannst an mich morgen rufen."],"Wir wollen heute einkaufen.":["Wir wollen heute kaufen ein.","Wir wollen ein heute kaufen."]};
+// 3) Глаголы из заданий: перевод из подсказок к фразам
+const VRU={aufräumen:"убирать (комнату)",anfangen:"начинать(ся)",abholen:"забирать",ausschalten:"выключать",einschalten:"включать",mitbringen:"приносить с собой",aufmachen:"открывать",
+besuchen:"навещать",bestellen:"заказывать",verstehen:"понимать",verkaufen:"продавать",erklären:"объяснять",vergessen:"забывать",bekommen:"получать",gehören:"принадлежать",bezahlen:"оплачивать",empfehlen:"рекомендовать",erzählen:"рассказывать",gefallen:"нравиться",erlauben:"разрешать",benutzen:"использовать",zerstören:"разрушать",verlieren:"терять"};
+const INSEP=["be","emp","ent","er","ge","miss","ver","zer"];
+const GRP={r:"Правило: порядок слов",q:"Правило: вопросы",m:"Правило: с модальными",1:"Задание 1",2:"Задание 2",3:"Задание 3"};
+
+{
+const $=s=>document.querySelector(s);
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const shuf=a=>{a=a.slice();for(let i=a.length-1;i>0;i--){const j=Math.random()*(i+1)|0;[a[i],a[j]]=[a[j],a[i]]}return a};
+const pick=a=>a[Math.random()*a.length|0];
+const cap=s=>s[0].toUpperCase()+s.slice(1);
+
+// ---------- данные ----------
+const TV=TAB.split("\n").map(l=>{const [p,verb,ru]=l.split("|");return {p,verb,ru}});
+const ALLV={};TV.forEach(v=>ALLV[v.verb]=v.ru);Object.assign(ALLV,VRU);
+const sepOf=verb=>{const i=INSEP.find(x=>verb.startsWith(x)&&!["einkaufen","einschalten"].includes(verb));return i?null:(TV.find(v=>verb.startsWith(v.p))||{p:["auf","an","ab","aus","ein","mit","zu"].find(x=>verb.startsWith(x))}).p};
+const SS=SEN.split("\n").map((l,i)=>{const [g,ru,de,verb]=l.split("~");
+  const ch=de.split("|"),last=ch[ch.length-1],punct=/[.?!]$/.test(last)?last.slice(-1):"";ch[ch.length-1]=last.replace(/[.?!]$/,"");
+  return {i,g,ru,ch,punct,verb}});
+const plainCh=c=>c.replace(/^[*^]/,"").replace("+","");
+const txt=(chs,p)=>chs.join(" ")+p;
+SS.forEach(s=>{s.good=txt(s.ch.map(plainCh),s.punct)});
+// неправильные варианты фразы
+function bads(s){
+  if(s.g==="m")return MBAD[s.good];
+  const vi=s.ch.findIndex(c=>c[0]==="*"),pi=s.ch.findIndex(c=>c[0]==="^"),out=[];
+  const C=s.ch.slice();
+  if(pi>=0){const pre=C[pi].slice(1),v=C[vi].slice(1);
+    const a=C.map(plainCh);a[vi]=(vi===0?cap(pre):pre)+(vi===0?v.toLowerCase():v);a.splice(pi,1);out.push(txt(a,s.punct));
+    const b=C.map(plainCh);b.splice(pi,1);b.splice(vi+1,0,pre);out.push(txt(b,s.punct));}
+  else{const [pre,rest]=C[vi].slice(1).split("+");
+    const a=C.map(plainCh);a[vi]=vi===0?cap(rest):rest;a.push(pre.toLowerCase());out.push(txt(a,s.punct));
+    const b=C.map(plainCh);const v=b.splice(vi,1)[0];if(vi===0)b[0]=cap(b[0]);b.push(vi===0?v.toLowerCase():v);out.push(txt(b,s.punct));}
+  return out.filter(x=>x!==s.good);
+}
+const shtml=s=>s.ch.map(c=>c[0]==="*"?`<span class="vb">${esc(plainCh(c))}</span>`:c[0]==="^"?`<b class="p">${esc(c.slice(1))}</b>`:esc(c)).join(" ")+s.punct;
+
+// Элементы обучения в порядке материала
+const ITEMS=[];
+TV.forEach((v,k)=>{ITEMS.push({id:"V:"+v.verb,k:"V",v});
+  // после каждых 4 глаголов таблицы — по 2 фразы из правил
+  if(k%4===3){SS.filter(s=>["r","q","m"].includes(s.g)).slice((k-3)/2,(k-3)/2+2).forEach(s=>ITEMS.push({id:"T:"+s.i,k:"T",s}))}});
+const seenVerb=new Set(TV.map(v=>v.verb));
+["1","2","3"].forEach(g=>SS.filter(s=>s.g===g).forEach(s=>{
+  if(!seenVerb.has(s.verb)){seenVerb.add(s.verb);ITEMS.push({id:"S:"+s.verb,k:"S",verb:s.verb,ru:ALLV[s.verb],sep:sepOf(s.verb),s})}
+  ITEMS.push({id:"T:"+s.i,k:"T",s})}));
+const IM=Object.fromEntries(ITEMS.map(x=>[x.id,x]));
+
+// перевод по тапу: глаголы из материала
+{const g=window.GL=window.GL||{};Object.entries(ALLV).forEach(([v,r])=>{if(!g[v])g[v]=r});
+ TV.forEach(v=>{if(!g[v.p])g[v.p]=`приставка ${v.p}- (как в ${v.verb})`});}
+
+// ---------- состояние ----------
+// st: 0 = учим, 1..4 = выучено (ступень повтора). due = номер карточки, когда показать снова.
+const KEY="tesha-v1",LEARN=2,ACTIVE=6,REV=[20,60,150,400,800],BREAK=3*864e5;
+let S={c:0,it:{},snd:false,last:0,ok:0};
+try{const s=JSON.parse(localStorage.getItem(KEY));if(s)S={...S,...s}}catch(e){}
+let resetN=0;
+if(S.last&&Date.now()-S.last>BREAK){const ids=Object.keys(S.it).filter(id=>S.it[id].st>=1);
+  shuf(ids).forEach((id,k)=>{const x=S.it[id];x.st=1;x.due=S.c+k*2});resetN=ids.length;}
+const isL=id=>S.it[id]&&S.it[id].st>=1;
+function summary(){const learned=ITEMS.filter(x=>isL(x.id)).length;let left=0;
+  ITEMS.forEach(x=>{const s=S.it[x.id];if(!s)left+=LEARN+.4;else if(s.st<1)left+=LEARN-(s.ok||0)});
+  return {learned,total:ITEMS.length,min:Math.ceil(left*8/60)}}
+const save=()=>{S.last=Date.now();S.sum=summary();try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}};
+function grade(id,ok){const s=S.it[id]||(S.it[id]={st:0,ok:0,due:0});
+  if(ok){S.ok++;if(s.st>=1){s.st=Math.min(s.st+1,REV.length);s.due=S.c+REV[s.st-1]}else{s.ok=(s.ok||0)+1;if(s.ok>=LEARN){s.st=1;s.due=S.c+REV[0]}else s.due=S.c+4}}
+  else{s.st=0;s.ok=0;s.due=S.c+3;s.w=(s.w||0)+1}
+  save();bar()}
+function know(id){const s=S.it[id]||(S.it[id]={st:0,ok:0,due:0});s.st=2;s.ok=LEARN;s.due=S.c+REV[1];save();bar()}
+
+// ---------- выбор следующей карточки ----------
+let last=null,showBreak=resetN>0,rulesShown=!!S.rules;
+function nextCard(){
+  if(!rulesShown){rulesShown=true;return {k:"rule"}}
+  if(showBreak){showBreak=false;return {k:"break",n:resetN}}
+  S.c++;
+  const ids=Object.keys(S.it).filter(id=>IM[id]&&id!==last);
+  const due=ids.filter(id=>S.it[id].due<=S.c).sort((a,b)=>(S.it[a].st>=1)-(S.it[b].st>=1)||S.it[a].due-S.it[b].due);
+  if(due.length)return quiz(due[0]);
+  const active=ids.filter(id=>S.it[id].st<1).length,nw=ITEMS.find(x=>!S.it[x.id]);
+  if(nw&&active<ACTIVE){S.it[nw.id]={st:0,ok:0,due:S.c+2};save();return nw.k==="V"?{k:"learnV",x:nw}:quiz(nw.id,true)}
+  const soon=ids.filter(id=>S.it[id].st<1).sort((a,b)=>S.it[a].due-S.it[b].due);
+  if(soon.length)return quiz(soon[0]);
+  if(nw){S.it[nw.id]={st:0,ok:0,due:S.c+2};save();return nw.k==="V"?{k:"learnV",x:nw}:quiz(nw.id,true)}
+  const rv=ids.sort((a,b)=>S.it[a].due-S.it[b].due);return quiz(rv[0]||ITEMS[0].id);
+}
+function quiz(id,fresh){const x=IM[id],s=S.it[id]||{st:0,ok:0},lv=s.st>=1?2:(s.ok||0);
+  if(x.k==="V"){const t=lv===0?"de":lv===1?"ru":pick(["de","ru","pre"]);const others=shuf(TV.filter(v=>v!==x.v)).slice(0,3);
+    if(t==="pre"){const o=shuf([x.v.p,...others.map(v=>v.p)]);return {k:"V",t,id,x,opts:o.map(p=>p+"-"),good:x.v.p+"-"}}
+    return {k:"V",t,id,x,opts:shuf([x.v,...others]).map(v=>t==="de"?v.ru:v.verb),good:t==="de"?x.v.ru:x.v.verb}}
+  if(x.k==="S")return {k:"S",id,x,opts:["✂️ Отделяется","🔒 Не отделяется"],good:x.sep?"✂️ Отделяется":"🔒 Не отделяется"};
+  const t=fresh||lv===0?"choose":"tiles";
+  return {k:"T",t,id,x,opts:t==="choose"?shuf([x.s.good,...bads(x.s)]):null,good:x.s.good};
+}
+
+// ---------- разметка ----------
+const knowBtn=id=>`<div class="row kb"><button class="know" data-know="${esc(id)}">✅ Знаю 100%</button></div>`;
+const idk=`<div class="row kb"><button class="btn ghost" data-idk="1">🤷 Не знаю</button></div>`;
+const dots=id=>{const s=S.it[id];const n=s?(s.st>=1?LEARN:s.ok||0):0;return `<span class="dots">${[0,1].map(i=>`<i class="${i<n?"on":""}"></i>`).join("")}</span>${s&&s.st>=1?" · 🔁 повтор":""}`};
+const vHTML=v=>`<span class="p">${esc(v.p)}</span>${esc(v.verb.slice(v.p.length))}`;
+function cardHTML(c){
+  if(c.k==="rule")return `<span class="tag">коротко о главном</span><div class="emo">📌</div><div class="mean">Отделяемые приставки</div>
+    <div class="box tw"><p>Отделяемые приставки обычно под ударением и меняют значение глагола.</p>
+    <p class="ex">Ich <span class="vb">stehe</span> um 7 Uhr <b class="p">auf</b>.</p><p class="small">В главном предложении глагол спрягается (2-е место), а приставка уходит в конец. Это глагольная рамка, Satzklammer.</p>
+    <p class="ex">Wann <span class="vb">stehst</span> du <b class="p">auf</b>?</p><p class="small">В вопросе приставка тоже в конце.</p>
+    <p class="ex">Ich muss früh <b class="p">aufstehen</b>.</p><p class="small">С модальным глаголом приставка не отделяется: глагол целиком в конце.</p></div>
+    <div class="box tw"><p><b>8 неотделяемых приставок:</b> be-, emp-, ent-, er-, ge-, miss-, ver-, zer-. Они никогда не отрываются.</p><p class="small">durch-, über-, um-, unter-, wider-, wieder- бывают и такими, и такими: зависит от глагола и ударения.</p></div>
+    <div class="box"><p class="small">Здесь только материал с фото: ${TV.length} глаголов из таблицы, правила и ${SS.filter(s=>/[123]/.test(s.g)).length} фраз из трёх заданий. Каждое выучено после ${LEARN} верных ответов подряд. Выученное возвращается через ${REV[0]}, ${REV[1]}, ${REV[2]} карточек. Если не заходил ${BREAK/864e5} дня и больше, сначала быстро повторяем всё выученное.</p></div>
+    <div class="row"><button class="btn" data-next="rule">Поехали →</button></div>`;
+  if(c.k==="break")return `<div class="emo">👋</div><div class="big">С возвращением!</div><div class="mean">Ты не заходил больше ${BREAK/864e5} дней</div><div class="sub">Сначала быстро повторим всё выученное: ${c.n} шт. Потом пойдём дальше.</div><div class="row"><button class="btn" data-next="b">Начать повтор →</button></div>`;
+  if(c.k==="learnV"){const v=c.x.v,n=TV.indexOf(v)+1;return `<span class="tag">из таблицы · ${n} из ${TV.length}</span><div class="big">${vHTML(v)}</div><div class="mean">= ${esc(v.ru)}</div><div class="sub">приставка <b class="p">${esc(v.p)}-</b> отделяется</div>
+    <div class="row"><button class="mini" data-say="${esc(v.verb)}">🔊</button></div><div class="row"><button class="btn" data-next="l">Запомнил →</button></div>${knowBtn(c.x.id)}`}
+  const head=t=>`<span class="tag">${t}</span><div class="small">${dots(c.id)}</div>`;
+  if(c.k==="V"){const v=c.x.v;
+    if(c.t==="de")return `${head("что значит?")}<div class="big">${vHTML(v)}</div><div class="row"><button class="mini" data-say="${esc(v.verb)}">🔊</button></div><div class="opts g2">${c.opts.map((o,i)=>`<button class="opt" data-i="${i}">${esc(o)}</button>`).join("")}</div>${idk}<div class="fb"></div>${knowBtn(c.id)}`;
+    if(c.t==="ru")return `${head("как по-немецки?")}<div class="q">«${esc(v.ru)}»</div><div class="opts g2">${c.opts.map((o,i)=>`<button class="opt" data-i="${i}">${esc(o)}</button>`).join("")}</div>${idk}<div class="fb"></div>${knowBtn(c.id)}`;
+    return `${head("какая приставка?")}<div class="q">«${esc(v.ru)}»</div><div class="big"><span class="p">?</span>${esc(v.verb.slice(v.p.length))}</div><div class="opts g2">${c.opts.map((o,i)=>`<button class="opt" data-i="${i}">${esc(o)}</button>`).join("")}</div>${idk}<div class="fb"></div>${knowBtn(c.id)}`}
+  if(c.k==="S")return `${head("отделяется приставка или нет?")}<div class="big">${esc(c.x.verb)}</div><div class="mean">= ${esc(c.x.ru)}</div><div class="row"><button class="mini" data-say="${esc(c.x.verb)}">🔊</button></div><div class="opts g2">${c.opts.map((o,i)=>`<button class="opt" data-i="${i}">${esc(o)}</button>`).join("")}</div><div class="fb"></div>${knowBtn(c.id)}`;
+  const s=c.x.s;
+  if(c.t==="choose")return `${head(esc(GRP[s.g])+" · выбери правильный перевод")}<div class="q">«${esc(s.ru)}»</div><div class="small">глагол: ${esc(s.verb)}</div><div class="opts">${c.opts.map((o,i)=>`<button class="opt" data-i="${i}">${esc(o)}</button>`).join("")}</div>${idk}<div class="fb"></div>${knowBtn(c.id)}`;
+  c.words=s.ch.map(plainCh);
+  return `${head(esc(GRP[s.g])+" · 🧩 собери перевод")}<div class="q">«${esc(s.ru)}»</div><div class="small">глагол: ${esc(s.verb)} · нажимай куски по порядку</div><div class="tiles ans" id="ans"></div><div class="tiles" id="pool">${shuf(c.words.map((w,i)=>i)).map(i=>`<button class="tile" data-w="${i}">${esc(c.words[i])}</button>`).join("")}</div>
+    <div class="row kb"><button class="btn ghost" data-undo="1">↩︎ Убрать</button><button class="btn ghost" data-idk="1">🤷 Не знаю</button></div><div class="fb"></div>${knowBtn(c.id)}`;
+}
+function feedback(c,ok){let h="",sayT="";
+  if(c.k==="V"){const v=c.x.v;h=`<p><b>${vHTML(v)}</b> = ${esc(v.ru)}</p><p class="small">приставка <b class="p">${esc(v.p)}-</b> отделяется и в обычной фразе уходит в конец.</p>`;sayT=v.verb}
+  if(c.k==="S"){const x=c.x;h=`<p><b>${esc(x.verb)}</b> = ${esc(x.ru)}</p><p class="small">${x.sep?`✂️ <b class="p">${esc(x.sep)}-</b> отделяется и уходит в конец:`:`🔒 приставка неотделяемая (${INSEP.join("-, ")}-), глагол всегда целиком:`}</p><p class="ex tw">${shtml(x.s)}</p><p class="small">${esc(x.s.ru)}</p>`;sayT=x.s.good}
+  if(c.k==="T"){const s=c.x.s;h=`<p class="ex tw">${shtml(s)} <button class="mini" data-say="${esc(s.good)}">🔊</button></p><p class="small">${esc(s.ru)}</p><p class="small">${s.g==="m"?"С модальным глаголом приставка не отделяется: глагол целиком в конце.":s.ch.some(x=>x[0]==="^")?"Глагол на 2-м месте (в вопросе — на 1-м или после вопросительного слова), приставка в самом конце.":"Неотделяемая приставка: глагол целиком на своём месте."}</p>`;sayT=s.good}
+  const st=S.it[c.id];const note=ok&&st&&st.st>=1?`<p class="small" style="color:var(--ok)"><b>✓ Выучено.</b> Вернётся через ${st.due-S.c} карточек.</p>`:ok?`<p class="small">Ещё ${LEARN-(st.ok||0)} верный ответ, и выучено.</p>`:`<p class="small">Вернётся через 3 карточки.</p>`;
+  return {html:`<div class="box"><div class="t">${ok?"✓ Верно!":"Правильно:"}</div>${h}${note}</div><div class="row"><button class="btn" data-next="q">Дальше →</button></div>`,sayT};
+}
+
+// ---------- отрисовка ----------
+const stage=$("#stage");let C=null,timer=0,col=0;
+function show(){clearTimeout(timer);C=nextCard();if(C.id)last=C.id;
+  stage.innerHTML=`<div class="cd c${col++%5}">${cardHTML(C)}</div>`;window.scrollTo(0,0);bar();
+  if(S.snd){if(C.k==="learnV")say(C.x.v.verb);else if(C.k==="V"&&C.t==="de")say(C.x.v.verb);else if(C.k==="S")say(C.x.verb)}}
+function done(ok){if(C.answered)return;C.answered=1;grade(C.id,ok);
+  stage.querySelectorAll(".kb").forEach(x=>x.remove());stage.querySelectorAll(".opts").forEach(x=>x.classList.add("tw"));
+  const f=feedback(C,ok);stage.querySelector(".fb").innerHTML=f.html;if(S.snd&&f.sayT)say(f.sayT);
+  if(ok)timer=setTimeout(()=>{if(C&&C.answered)show()},S.snd?2800:1800);else stage.querySelector(".fb").scrollIntoView({behavior:"smooth",block:"nearest"})}
+function markGood(){stage.querySelectorAll(".opt").forEach(x=>{if(C.opts[+x.dataset.i]===C.good)x.classList.add("good")})}
+stage.addEventListener("click",e=>{const t=e.target;
+  const sy=t.closest("[data-say]");if(sy){say(sy.dataset.say);return}
+  const nx=t.closest("[data-next]");if(nx){if(C.k==="rule"){S.rules=1;save()}show();return}
+  const kn=t.closest("[data-know]");if(kn){know(kn.dataset.know);show();return}
+  if(C.answered){clearTimeout(timer);return}
+  if(t.closest("[data-idk]")){if(C.t==="tiles"){const a=$("#ans");a.innerHTML="";$("#pool").innerHTML=""}markGood();done(false);return}
+  const o=t.closest(".opt");if(o){const ok=C.opts[+o.dataset.i]===C.good;o.classList.add(ok?"good":"bad");markGood();done(ok);return}
+  const tl=t.closest(".tile");if(tl){const a=$("#ans"),p=$("#pool");if(tl.parentElement===p)a.appendChild(tl);else p.appendChild(tl);
+    if(!p.children.length){const got=[...a.children].map(b=>+b.dataset.w),n=got.length;
+      // первые два куска и последний на своих местах, середину можно переставлять
+      const ok=got.every((w,i)=>C.words[w]===C.words[i])||(n>3&&C.words[got[0]]===C.words[0]&&C.words[got[1]]===C.words[1]&&C.words[got[n-1]]===C.words[n-1]&&!C.words.includes("nicht"));
+      a.style.borderColor=ok?"var(--ok)":"var(--red)";done(ok)}return}
+  if(t.closest("[data-undo]")){const a=$("#ans");if(a.lastElementChild)$("#pool").appendChild(a.lastElementChild);return}
+});
+
+// ---------- всё на одной странице ----------
+function ref(){const d=id=>isL(id)?"✅":S.it[id]?"🟡":"⚪";
+  $("#ref").innerHTML=`<h2>Таблица приставок</h2><p class="small">✅ выучено · 🟡 учишь · ⚪ ещё не было. Нажми на слово: перевод и звук.</p><div class="box"><table class="t">${TV.map(v=>`<tr><td>${d("V:"+v.verb)}</td><td><b class="p">${esc(v.p)}-</b></td><td class="tw"><b>${esc(v.verb)}</b></td><td>${esc(v.ru)}</td></tr>`).join("")}</table></div>
+  ${["r","q","m","1","2","3"].map(g=>`<h2>${esc(GRP[g])}</h2><div class="box">${SS.filter(s=>s.g===g).map(s=>`<p>${d("T:"+s.i)} <span class="ex tw">${shtml(s)}</span> <button class="mini" data-say="${esc(s.good)}">🔊</button><br><span class="small">${esc(s.ru)}</span></p>`).join("")}</div>`).join("")}`}
+$("#refBtn").onclick=()=>{const r=$("#ref"),on=!r.classList.contains("on");if(on){ref();r.scrollTop=0}r.classList.toggle("on",on);$("#refBtn").textContent=on?"✕ Закрыть":"📖 Всё";$("#refBtn").classList.toggle("on",on)};
+$("#ref").addEventListener("click",e=>{const b=e.target.closest("[data-say]");if(b)say(b.dataset.say)});
+
+function bar(){const s=summary();$("#pL").textContent=`✅ ${s.learned} из ${s.total}`;$("#pT").textContent=s.min?`⏳ ~${s.min} мин`:"🎉 всё";$("#snd").textContent=S.snd?"🔊":"🔇";
+  $("#mbar").style.width=s.learned/s.total*100+"%";
+  const nx=Object.values(S.it).filter(x=>x.st>=1).map(x=>x.due-S.c).filter(n=>n>0).sort((a,b)=>a-b)[0];
+  $("#rl").textContent=`выучено ${s.learned} из ${s.total}`+(nx?` · следующий повтор выученного через ${nx} карт.`:"")}
+$("#snd").onclick=()=>{S.snd=!S.snd;save();bar();if(S.snd)say("Los geht's!")};
+function say(t){if(window.DE&&DE.speak)DE.speak(t,.85)}
+
+window.__T={SS,ITEMS,TV,bads,cur:()=>C,st:()=>S};
+save();show();
+}
+</script>
+<script src="gloss.js"></script>
+<script src="app.js"></script>
+</body>
+</html>
