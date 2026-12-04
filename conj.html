@@ -77,13 +77,14 @@ table.t td.sx{width:44px;text-align:right}
 .rc .h{font:800 22px Rubik,sans-serif}.rc .h small{font:600 15px "Golos Text",sans-serif}
 .cd{position:relative}.star{position:absolute;top:10px;right:10px;border:0;background:var(--card);border-radius:99px;width:44px;height:44px;font-size:22px;cursor:pointer;box-shadow:0 2px 6px rgba(0,0,0,.12);color:var(--ink)}
 .skip{background:transparent;color:var(--ink);border:1.5px solid currentColor;border-radius:99px;min-height:42px;padding:0 14px;font:600 14px "Golos Text",sans-serif;cursor:pointer;opacity:.85}
+#modes{display:flex;gap:6px;justify-content:center;flex-wrap:wrap;padding:8px 10px 0}#modes button{border:1.5px solid var(--line);background:var(--card);color:var(--ink);border-radius:99px;padding:5px 11px;font:600 13px "Golos Text",sans-serif;min-height:34px;cursor:pointer}#modes button.on{background:var(--ink);color:var(--bg);border-color:var(--ink)}
 @media(max-width:400px){.pill{padding:6px 9px;font-size:13px}}
 @media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
 </style>
 </head>
 <body>
 <div class="bar"><div class="bl" style="flex-wrap:nowrap"><span class="pill" id="pL">✅ 0/0</span><span class="pill" id="pT">⏳ …</span><button class="pill" id="snd" aria-label="Автоозвучка">🔇</button><button class="pill" id="favBtn" aria-label="Избранное">⭐ 0</button></div><button class="pill" id="refBtn" aria-label="Правила">📖</button></div>
-<div class="mbar"><i id="mbar"></i></div>
+<div class="mbar"><i id="mbar"></i></div><div id="modes"></div>
 <main id="stage"></main>
 <div id="ref"></div>
 <script>
@@ -245,6 +246,7 @@ function makeQuiz(id,practice){
 let last="",recent=[],col=0;
 function nextCard(){
   S.n++;
+  if(S.mode==="err"){const e=errToday();if(!e.length)return {k:"errEmpty"};const p=e.filter(id=>!recent.includes(id));const id=(p.length?p:e)[Math.random()*(p.length?p:e).length|0];if(!S.it[id])S.it[id]={lv:0,due:S.n};return makeQuiz(id)}
   if(S.mode==="fav"){const f=Object.keys(S.fav).filter(id=>ITEMS.includes(id));if(!f.length)return {k:"favEmpty"};
     const pool=f.filter(id=>!recent.includes(id));const id=(pool.length?pool:f).sort((a,b)=>((S.it[a]||{}).due||0)-((S.it[b]||{}).due||0))[0];
     if(!S.it[id])S.it[id]={lv:0,due:S.n};return makeQuiz(id)}
@@ -274,6 +276,7 @@ function cardHTML(c){
     <div class="box"><h3>В жизни</h3>${v.ex.map(e=>`<p class="ex tw">${fullSent(e)} <button class="mini" data-say="${esc(plain(e.de))}" aria-label="Послушать">🔊</button></p><p class="small" style="margin:0 0 6px">${esc(e.ru)}</p>`).join("")}</div>
     <div class="row"><button class="btn ghost" data-say="${esc(sayTable(v))}">🔊 Вся таблица</button><button class="btn" data-next="T">Тренировать →</button></div>
     <div class="row"><button class="know" data-knowv="${esc(v.inf)}">✅ Этот глагол знаю на 100%</button></div>`}
+  if(c.k==="errEmpty")return `<div class="emo">🩹</div><div class="big">Сегодня ошибок нет</div><div class="sub">Сюда попадают формы, в которых ты ошибся сегодня. Верный ответ убирает из списка.</div><div class="row"><button class="btn" data-mode="all">← Учить всё подряд</button></div>`;
   if(c.k==="favEmpty")return `<div class="emo">⭐</div><div class="big">Избранное пустое</div><div class="sub">Нажми ☆ в углу любой карточки, и она попадёт сюда.</div><div class="row"><button class="btn" data-mode="all">← Учить всё подряд</button></div>`;
   if(c.k==="done"){const nx=Object.values(S.it).filter(s=>s.rd).map(s=>s.rd).sort((a,b)=>a-b)[0];
     return `<div class="emo">🎉</div><div class="big">Все глаголы пройдены!</div><div class="sub">Выученное вернётся на повтор через 1 день, 3, 7, 14 и 30 дней.${nx?`<br>Ближайший повтор: <b>${new Date(nx).toLocaleString("ru",{day:"numeric",month:"long",hour:"2-digit",minute:"2-digit"})}</b>.`:""}</div><div class="row"><button class="btn" data-next="done">Потренироваться ещё →</button></div>`}
@@ -315,8 +318,11 @@ function show(){clearTimeout(timer);C=nextCard();if(C.id){recent.push(C.id);if(r
   const inp=stage.querySelector("#ans.inp,.ftab .inp");if(inp)setTimeout(()=>inp.focus({preventScroll:true}),150);
   if(S.snd){if(C.k==="T")say(sayTable(C.v));else if(C.k==="M"&&C.t==="de")say(C.v.inf)}
 }
+const today=()=>new Date().toDateString();
+const errToday=()=>S.errDay&&S.errDay.d===today()?S.errDay.ids.filter(id=>ITEMS.includes(id)):[];
+function noteErr(id,ok){if(!id)return;if(!S.errDay||S.errDay.d!==today())S.errDay={d:today(),ids:[]};const a=S.errDay.ids;if(!ok){if(!a.includes(id))a.push(id)}else if(S.mode==="err")S.errDay.ids=a.filter(x=>x!==id);save()}
 function done(ok){
-  if(C.answered)return;C.answered=1;
+  if(C.answered)return;C.answered=1;noteErr(C.id,ok);
   if(C.practice||C.k==="F"){if(ok&&C.practice){S.ok++;S.streak++;save();bar()}}else grade(C.id,ok);
   if(C.practice&&!ok)grade(C.id,false);
   stage.querySelectorAll(".opts,.inrow").forEach(x=>x.classList.add("tw"));
@@ -358,7 +364,7 @@ function markOpts(i){stage.querySelectorAll(".opt").forEach(x=>{if(C.opts[+x.dat
 function check(){const i=$("#ans");if(!i.value.trim()){i.focus();return}const ok=norm(i.value)===norm(C.good);i.classList.add(ok?"good":"bad");i.readOnly=true;
   if(!ok){const fb=document.createElement("div");fb.className="small";fb.style.marginTop="6px";fb.innerHTML=`Ты написал: <s>${esc(i.value)}</s> → правильно <b>${esc(C.good)}</b>`;i.parentElement.after(fb)}done(ok)}
 function checkFull(){const v=C.v;let bad=0;
-  stage.querySelectorAll(".ftab .inp").forEach(i=>{const p=+i.dataset.p,ok=norm(i.value)===norm(v.f[p]);i.classList.add(ok?"good":"bad");i.readOnly=true;if(!ok){bad++;i.value=(i.value?i.value+" → ":"")+v.f[p]}grade("C:"+v.inf+":"+p,ok)});
+  stage.querySelectorAll(".ftab .inp").forEach(i=>{const p=+i.dataset.p,ok=norm(i.value)===norm(v.f[p]);i.classList.add(ok?"good":"bad");i.readOnly=true;if(!ok){bad++;i.value=(i.value?i.value+" → ":"")+v.f[p]}noteErr("C:"+v.inf+":"+p,ok);grade("C:"+v.inf+":"+p,ok)});
   C.answered=1;stage.querySelectorAll("[data-check],.keys").forEach(x=>x.remove());
   stage.querySelector(".fb").innerHTML=`<div class="box"><div class="t">${bad?`Ошибок: ${bad}. Красные формы вернутся на повтор.`:"🏆 Вся таблица без ошибок!"}</div><p class="small">💡 ${esc(v.tip)}</p></div><div class="row"><button class="btn ghost" data-say="${esc(sayTable(v))}">🔊 Таблица</button><button class="btn" data-next="q">Дальше →</button></div>`;
   if(S.snd)say(sayTable(v));
@@ -378,7 +384,9 @@ $("#refBtn").onclick=()=>{const r=$("#ref"),on=!r.classList.contains("on");if(on
 $("#ref").addEventListener("click",e=>{const b=e.target.closest("[data-say]");if(b)say(b.dataset.say,true)});
 
 // ---------- прогресс ----------
-function bar(){const s=summary();$("#pL").textContent=`✅ ${s.learned} из ${s.total}`;$("#pL").title="выучено";$("#pT").textContent=s.min?`⏳ ~${s.min} мин`:"🎉 всё";
+function modes(){$("#modes").innerHTML=[["all","📚 Все"],["err",`🩹 Ошибки сегодня (${errToday().length})`]].map(([k,l])=>`<button data-mode="${k}" class="${(S.mode==="fav"?"":S.mode)===k?"on":""}">${l}</button>`).join("")}
+$("#modes").addEventListener("click",e=>{const b=e.target.closest("[data-mode]");if(!b)return;S.mode=S.mode===b.dataset.mode?"all":b.dataset.mode;save();bar();show()});
+function bar(){modes();const s=summary();$("#pL").textContent=`✅ ${s.learned} из ${s.total}`;$("#pL").title="выучено";$("#pT").textContent=s.min?`⏳ ~${s.min} мин`:"🎉 всё";
   const tot=ITEMS.reduce((a,id)=>a+Math.min(3,Math.max(0,lvOf(id))),0);$("#mbar").style.width=tot/(ITEMS.length*3)*100+"%";$("#snd").textContent=S.snd?"🔊":"🔇";$("#favBtn").textContent=`⭐ ${Object.keys(S.fav||{}).length}`;$("#favBtn").classList.toggle("on",S.mode==="fav")}
 $("#favBtn").onclick=()=>{if($("#ref").classList.contains("on"))$("#refBtn").click();S.mode=S.mode==="fav"?"all":"fav";save();bar();show()};
 $("#snd").onclick=()=>{S.snd=!S.snd;save();bar();if(S.snd)say("Los geht's!",true)};

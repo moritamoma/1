@@ -60,13 +60,17 @@ table.t{width:100%;border-collapse:collapse;font-size:15px}table.t td{padding:5p
 .cd{position:relative}.star{position:absolute;top:10px;right:10px;border:0;background:var(--card);border-radius:99px;width:44px;height:44px;font-size:22px;cursor:pointer;box-shadow:0 2px 6px rgba(0,0,0,.12);color:var(--ink)}
 .skip{background:transparent;color:var(--ink);border:1.5px solid currentColor;border-radius:99px;min-height:42px;padding:0 14px;font:600 14px "Golos Text",sans-serif;cursor:pointer;opacity:.85}
 #ref .st{border:0;background:none;font-size:20px;cursor:pointer;color:var(--ink)}
+.inp{width:100%;font:700 22px Rubik,sans-serif;padding:10px 14px;border-radius:14px;border:2px solid var(--ink);background:var(--card);color:var(--ink);min-height:54px;margin-top:14px}.inp.good{border-color:var(--ok);color:var(--ok);background:var(--okbg)}.inp.bad{border-color:var(--red);color:var(--red);background:var(--badbg)}
+.keys{display:flex;gap:8px;justify-content:center;margin-top:10px}.keys button{min-width:52px;min-height:46px;border-radius:12px;border:0;background:var(--card);color:var(--ink);font:700 20px Rubik,sans-serif;box-shadow:0 2px 0 rgba(0,0,0,.15);cursor:pointer}
+.gap{display:inline-block;min-width:3.5em;border-bottom:3px solid currentColor}
+#modes{display:flex;gap:6px;justify-content:center;flex-wrap:wrap;padding:6px 10px 0}#modes button{border:1.5px solid var(--line);background:var(--card);color:var(--ink);border-radius:99px;padding:5px 11px;font:600 13px "Golos Text",sans-serif;min-height:34px;cursor:pointer}#modes button.on{background:var(--ink);color:var(--bg);border-color:var(--ink)}
 @media(max-width:400px){.pill{padding:6px 9px;font-size:13px}}
 @media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
 </style>
 </head>
 <body>
 <div class="bar"><div class="bl"><span class="pill" id="pL">✅ 0</span><span class="pill" id="pT">⏳ …</span><button class="pill" id="snd" aria-label="Автоозвучка">🔇</button><button class="pill" id="favBtn" aria-label="Избранное">⭐ 0</button></div><button class="pill" id="refBtn" aria-label="Всё">📖</button></div>
-<div class="mbar"><i id="mbar"></i></div><div id="rl"></div>
+<div class="mbar"><i id="mbar"></i></div><div id="rl"></div><div id="modes"></div>
 <main id="stage"></main>
 <div id="ref"></div>
 <script>
@@ -232,6 +236,7 @@ function know(id){const s=S.it[id]||(S.it[id]={st:0,ok:0,due:0});s.st=2;s.ok=LEA
 // ---------- выбор следующей карточки ----------
 let last=null,showBreak=resetN>0,rulesShown=!!S.rules;
 function nextCard(){
+  if(S.mode==="err"&&rulesShown&&!showBreak){S.c++;const e=errToday();if(!e.length)return {k:"errEmpty"};const p=e.filter(id=>id!==last);const id=pick(p.length?p:e);return IM[id].k==="T"?quiz(id):quiz(id)}
   if(S.mode==="fav"&&rulesShown&&!showBreak){S.c++;const f=Object.keys(S.fav).filter(id=>IM[id]);if(!f.length)return {k:"favEmpty"};
     const pool=f.filter(id=>id!==last||f.length===1).sort((a,b)=>((S.it[a]||{}).due||0)-((S.it[b]||{}).due||0));
     const id=pool[0];if(!S.it[id]){S.it[id]={st:0,ok:0,due:S.c};save()}return quiz(id)}
@@ -253,7 +258,9 @@ function quiz(id,fresh){const x=IM[id],s=S.it[id]||{st:0,ok:0},lv=s.st>=1?2:(s.o
     if(t==="pre"){const o=shuf([x.v.p,...others.map(v=>v.p)]);return {k:"V",t,id,x,opts:o.map(p=>p+"-"),good:x.v.p+"-"}}
     return {k:"V",t,id,x,opts:shuf([x.v,...others]).map(v=>t==="de"?v.ru:v.verb),good:t==="de"?x.v.ru:x.v.verb}}
   if(x.k==="S")return {k:"S",id,x,opts:["✂️ Отделяется","🔒 Не отделяется"],good:x.sep?"✂️ Отделяется":"🔒 Не отделяется"};
-  const t=fresh||lv===0?"choose":"tiles";
+  const t=fresh||lv===0?"choose":pick(["tiles","gap"]);
+  if(t==="gap"){const ch=x.s.ch,vi=ch.findIndex(c=>c[0]==="*"),pi=ch.findIndex(c=>c[0]==="^");
+    const gi=x.s.g==="m"?ch.length-1:pi>=0&&Math.random()<.5?pi:vi;return {k:"T",t,id,x,gi,good:plainCh(ch[gi])}}
   return {k:"T",t,id,x,opts:t==="choose"?shuf([x.s.good,...bads(x.s)]):null,good:x.s.good};
 }
 
@@ -271,6 +278,7 @@ function cardHTML(c){
     <div class="box tw"><p><b>8 неотделяемых приставок:</b> be-, emp-, ent-, er-, ge-, miss-, ver-, zer-. Они никогда не отрываются.</p><p class="small">durch-, über-, um-, unter-, wider-, wieder- бывают и такими, и такими: зависит от глагола и ударения.</p></div>
     <div class="box"><p class="small">Здесь только материал с фото: ${TV.length} глаголов из таблицы, правила и ${SS.filter(s=>/[123]/.test(s.g)).length} фраз из трёх заданий. Каждое выучено после ${LEARN} верных ответов подряд. Выученное возвращается через ${REV[0]}, ${REV[1]}, ${REV[2]} карточек. Если не заходил ${BREAK/864e5} дня и больше, сначала быстро повторяем всё выученное.</p><p class="small">☆ в углу карточки добавляет её в избранное, а кнопка ⭐ сверху включает режим «только избранное». «⏭ Пропустить» или свайп влево просто листает дальше, без ошибки.</p></div>
     <div class="row"><button class="btn" data-next="rule">Поехали →</button></div>`;
+  if(c.k==="errEmpty")return `<div class="emo">🩹</div><div class="big">Сегодня ошибок нет</div><div class="sub">Сюда попадает всё, в чём ты ошибся сегодня. Верный ответ убирает из списка.</div><div class="row"><button class="btn" data-mode="all">← Учить всё подряд</button></div>`;
   if(c.k==="favEmpty")return `<div class="emo">⭐</div><div class="big">Избранное пустое</div><div class="sub">Нажми ☆ в углу любой карточки или в списке «📖», и она попадёт сюда.</div><div class="row"><button class="btn" data-mode="all">← Учить всё подряд</button></div>`;
   if(c.k==="break")return `<div class="emo">👋</div><div class="big">С возвращением!</div><div class="mean">Ты не заходил больше ${BREAK/864e5} дней</div><div class="sub">Сначала быстро повторим всё выученное: ${c.n} шт. Потом пойдём дальше.</div><div class="row"><button class="btn" data-next="b">Начать повтор →</button></div>`;
   if(c.k==="learnV"){const v=c.x.v,n=TV.indexOf(v)+1;return `<span class="tag">из таблицы · ${n} из ${TV.length}</span><div class="big">${vHTML(v)}</div><div class="mean">= ${esc(v.ru)}</div><div class="sub">приставка <b class="p">${esc(v.p)}-</b> отделяется</div>
@@ -283,6 +291,10 @@ function cardHTML(c){
   if(c.k==="S")return `${head("отделяется приставка или нет?")}<div class="big">${esc(c.x.verb)}</div><div class="mean">= ${esc(c.x.ru)}</div><div class="row"><button class="mini" data-say="${esc(c.x.verb)}">🔊</button></div><div class="opts g2">${c.opts.map((o,i)=>`<button class="opt" data-i="${i}">${esc(o)}</button>`).join("")}</div><div class="fb"></div>${knowBtn(c.id)}`;
   const s=c.x.s;
   if(c.t==="choose")return `${head(esc(GRP[s.g])+" · выбери правильный перевод")}<div class="q">«${esc(s.ru)}»</div><div class="small">глагол: ${esc(s.verb)}</div><div class="opts">${c.opts.map((o,i)=>`<button class="opt" data-i="${i}">${esc(o)}</button>`).join("")}</div>${idk}<div class="fb"></div>${knowBtn(c.id)}`;
+  if(c.t==="gap")return `${head(esc(GRP[s.g])+" · ✍️ впиши пропущенное слово")}<div class="q tw">${s.ch.map((x,i)=>i===c.gi?'<span class="gap notw">&nbsp;</span>':esc(plainCh(x))).join(" ")}${s.punct}</div><div class="sub">«${esc(s.ru)}»</div><div class="small">глагол: ${esc(s.verb)}</div>
+    <input class="inp" id="gin" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" enterkeyhint="done" placeholder="пропущенное слово">
+    <div class="keys">${["ä","ö","ü","ß"].map(k=>`<button data-key="${k}">${k}</button>`).join("")}</div>
+    <div class="row kb"><button class="btn ghost" data-idk="1">🤷 Не знаю</button><button class="btn" data-gcheck="1">Проверить</button></div><div class="fb"></div>${knowBtn(c.id)}`;
   c.words=s.ch.map(plainCh);
   return `${head(esc(GRP[s.g])+" · 🧩 собери перевод")}<div class="q">«${esc(s.ru)}»</div><div class="small">глагол: ${esc(s.verb)} · нажимай куски по порядку</div><div class="tiles ans" id="ans"></div><div class="tiles" id="pool">${shuf(c.words.map((w,i)=>i)).map(i=>`<button class="tile" data-w="${i}">${esc(c.words[i])}</button>`).join("")}</div>
     <div class="row kb"><button class="btn ghost" data-undo="1">↩︎ Убрать</button><button class="btn ghost" data-idk="1">🤷 Не знаю</button></div><div class="fb"></div>${knowBtn(c.id)}`;
@@ -292,7 +304,7 @@ function feedback(c,ok){let h="",sayT="";
   if(c.k==="S"){const x=c.x;h=`<p><b>${esc(x.verb)}</b> = ${esc(x.ru)}</p><p class="small">${x.sep?`✂️ <b class="p">${esc(x.sep)}-</b> отделяется и уходит в конец:`:`🔒 приставка неотделяемая (${INSEP.join("-, ")}-), глагол всегда целиком:`}</p><p class="ex tw">${shtml(x.s)}</p><p class="small">${esc(x.s.ru)}</p>`;sayT=x.s.good}
   if(c.k==="T"){const s=c.x.s;h=`<p class="ex tw">${shtml(s)} <button class="mini" data-say="${esc(s.good)}">🔊</button></p><p class="small">${esc(s.ru)}</p><p class="small">${s.g==="m"?"С модальным глаголом приставка не отделяется: глагол целиком в конце.":s.ch.some(x=>x[0]==="^")?"Глагол на 2-м месте (в вопросе — на 1-м или после вопросительного слова), приставка в самом конце.":"Неотделяемая приставка: глагол целиком на своём месте."}</p>`;sayT=s.good}
   const st=S.it[c.id];const note=ok&&st&&st.st>=1?`<p class="small" style="color:var(--ok)"><b>✓ Выучено.</b> Вернётся через ${st.due-S.c} карточек.</p>`:ok?`<p class="small">Ещё ${LEARN-(st.ok||0)} верный ответ, и выучено.</p>`:`<p class="small">Вернётся через 3 карточки.</p>`;
-  return {html:`<div class="box"><div class="t">${ok?"✓ Верно!":"Правильно:"}</div>${h}${note}</div><div class="row"><button class="btn" data-next="q">Дальше →</button></div>`,sayT};
+  return {html:`<div class="box"><div class="t">${ok?"✓ Верно!":"Правильно:"}</div>${c.extra?`<p class="small">${c.extra}</p>`:""}${h}${note}</div><div class="row"><button class="btn" data-next="q">Дальше →</button></div>`,sayT};
 }
 
 // ---------- отрисовка ----------
@@ -300,9 +312,17 @@ const stage=$("#stage");let C=null,timer=0,col=0;
 function show(){clearTimeout(timer);C=nextCard();if(C.id)last=C.id;
   const fid=C.id||(C.x&&C.x.id);
   stage.innerHTML=`<div class="cd c${col++%5}">${fid?`<button class="star" data-fav="${esc(fid)}" aria-label="В избранное">${S.fav[fid]?"⭐":"☆"}</button>`:""}${S.mode==="fav"&&fid?'<span class="tag">⭐ избранное</span><br>':""}${cardHTML(C)}</div>`;window.scrollTo(0,0);bar();
+  const gi=$("#gin");if(gi)setTimeout(()=>gi.focus({preventScroll:true}),150);
   if(S.snd){if(C.k==="learnV")say(C.x.v.verb);else if(C.k==="V"&&C.t==="de")say(C.x.v.verb);else if(C.k==="S")say(C.x.verb)}}
-function done(ok){if(C.answered)return;C.answered=1;grade(C.id,ok);
-  stage.querySelectorAll(".kb").forEach(x=>x.remove());stage.querySelectorAll(".opts").forEach(x=>x.classList.add("tw"));
+const nrm=x=>String(x).toLowerCase().replace(/ä/g,"ae").replace(/ö/g,"oe").replace(/ü/g,"ue").replace(/ß/g,"ss").replace(/[.,!?]/g,"").replace(/\s+/g," ").trim();
+function lev(a,b){const d=[];for(let i=0;i<=a.length;i++){d[i]=[i];for(let j=1;j<=b.length;j++)d[i][j]=i?Math.min(d[i-1][j]+1,d[i][j-1]+1,d[i-1][j-1]+(a[i-1]===b[j-1]?0:1)):j}return d[a.length][b.length]}
+function gcheck(){const i=$("#gin");if(!i.value.trim()){i.focus();return}const g=nrm(i.value),a=nrm(C.good);const exact=g===a,near=!exact&&a.length>=5&&lev(a,g)<=1;
+  i.readOnly=true;i.classList.add(exact||near?"good":"bad");C.extra=exact?"":near?`Почти верно, опечатка. Правильно: <b>${esc(C.good)}</b>`:`Ты написал: <s>${esc(i.value)}</s> → правильно <b>${esc(C.good)}</b>`;done(exact||near)}
+const today=()=>new Date().toDateString();
+const errToday=()=>S.errDay&&S.errDay.d===today()?S.errDay.ids.filter(id=>IM[id]):[];
+function noteErr(id,ok){if(!id)return;if(!S.errDay||S.errDay.d!==today())S.errDay={d:today(),ids:[]};const a=S.errDay.ids;if(!ok){if(!a.includes(id))a.push(id)}else if(S.mode==="err")S.errDay.ids=a.filter(x=>x!==id)}
+function done(ok){if(C.answered)return;C.answered=1;noteErr(C.id,ok);grade(C.id,ok);
+  stage.querySelectorAll(".kb,.keys").forEach(x=>x.remove());stage.querySelectorAll(".opts").forEach(x=>x.classList.add("tw"));
   const f=feedback(C,ok);stage.querySelector(".fb").innerHTML=f.html;if(S.snd&&f.sayT)say(f.sayT);
   if(ok)timer=setTimeout(()=>{if(C&&C.answered)show()},S.snd?2800:1800);else stage.querySelector(".fb").scrollIntoView({behavior:"smooth",block:"nearest"})}
 function markGood(){stage.querySelectorAll(".opt").forEach(x=>{if(C.opts[+x.dataset.i]===C.good)x.classList.add("good")})}
@@ -321,7 +341,9 @@ stage.addEventListener("click",e=>{const t=e.target;
   const nx=t.closest("[data-next]");if(nx){if(C.k==="rule"){S.rules=1;save()}show();return}
   const kn=t.closest("[data-know]");if(kn){know(kn.dataset.know);show();return}
   if(C.answered){clearTimeout(timer);return}
-  if(t.closest("[data-idk]")){if(C.t==="tiles"){const a=$("#ans");a.innerHTML="";$("#pool").innerHTML=""}markGood();done(false);return}
+  const ky=t.closest("[data-key]");if(ky){const i=$("#gin");if(i&&!i.readOnly){const a=i.selectionStart??i.value.length,b=i.selectionEnd??a;i.value=i.value.slice(0,a)+ky.dataset.key+i.value.slice(b);i.focus();i.setSelectionRange(a+1,a+1)}return}
+  if(t.closest("[data-gcheck]")){gcheck();return}
+  if(t.closest("[data-idk]")){if(C.t==="gap"){const i=$("#gin");i.value=C.good;i.classList.add("bad")}if(C.t==="tiles"){const a=$("#ans");a.innerHTML="";$("#pool").innerHTML=""}markGood();done(false);return}
   const o=t.closest(".opt");if(o){const ok=C.opts[+o.dataset.i]===C.good;o.classList.add(ok?"good":"bad");markGood();done(ok);return}
   const tl=t.closest(".tile");if(tl){const a=$("#ans"),p=$("#pool");if(tl.parentElement===p)a.appendChild(tl);else p.appendChild(tl);
     if(!p.children.length){const got=[...a.children].map(b=>+b.dataset.w),n=got.length;
@@ -338,7 +360,10 @@ function ref(){const d=id=>isL(id)?"✅":S.it[id]?"🟡":"⚪";
 $("#refBtn").onclick=()=>{const r=$("#ref"),on=!r.classList.contains("on");if(on){ref();r.scrollTop=0}r.classList.toggle("on",on);$("#refBtn").textContent=on?"✕":"📖";$("#refBtn").classList.toggle("on",on)};
 $("#ref").addEventListener("click",e=>{const st=e.target.closest("[data-st]");if(st){toggleFav(st.dataset.st);st.textContent=S.fav[st.dataset.st]?"⭐":"☆";return}const b=e.target.closest("[data-say]");if(b)say(b.dataset.say)});
 
-function bar(){const s=summary();$("#pL").textContent=`✅ ${s.learned} из ${s.total}`;$("#pT").textContent=s.min?`⏳ ~${s.min} мин`:"🎉 всё";$("#snd").textContent=S.snd?"🔊":"🔇";const nf=Object.keys(S.fav||{}).length;$("#favBtn").textContent=`⭐ ${nf}`;$("#favBtn").classList.toggle("on",S.mode==="fav");
+stage.addEventListener("keydown",e=>{if(e.key==="Enter"&&e.target.id==="gin"){e.preventDefault();if(C.answered)show();else gcheck()}});
+function modes(){$("#modes").innerHTML=[["all","📚 Все"],["err",`🩹 Ошибки сегодня (${errToday().length})`]].map(([k,l])=>`<button data-mode="${k}" class="${(S.mode==="all"||S.mode==="err"?S.mode:"")===k?"on":""}">${l}</button>`).join("")}
+$("#modes").addEventListener("click",e=>{const b=e.target.closest("[data-mode]");if(b)setMode(S.mode===b.dataset.mode?"all":b.dataset.mode)});
+function bar(){modes();const s=summary();$("#pL").textContent=`✅ ${s.learned} из ${s.total}`;$("#pT").textContent=s.min?`⏳ ~${s.min} мин`:"🎉 всё";$("#snd").textContent=S.snd?"🔊":"🔇";const nf=Object.keys(S.fav||{}).length;$("#favBtn").textContent=`⭐ ${nf}`;$("#favBtn").classList.toggle("on",S.mode==="fav");
   $("#mbar").style.width=s.learned/s.total*100+"%";
   const nx=Object.values(S.it).filter(x=>x.st>=1).map(x=>x.due-S.c).filter(n=>n>0).sort((a,b)=>a-b)[0];
   $("#rl").textContent=`выучено ${s.learned} из ${s.total}`+(nx?` · следующий повтор выученного через ${nx} карт.`:"")}

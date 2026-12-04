@@ -579,7 +579,8 @@ const isDue=w=>{const v=S.rev[w.id];return !!v&&v.due<=Date.now()&&isM(w)};
 const dueW=()=>W.filter(isDue),seenW=()=>W.filter(w=>S.seen.includes(w.id));
 // слова, выученные в старой версии, впервые повторим завтра
 W.forEach(w=>{if(isM(w)&&!S.rev[w.id])S.rev[w.id]={l:0,due:Date.now()+DAY}});
-const pool=()=>S.mode==="hard"?hardW():S.mode==="fav"?favW():S.mode==="rev"?dueW():S.mode==="listen"?seenW():byTopic();
+const errW=()=>S.errDay&&S.errDay.d===new Date().toDateString()?W.filter(w=>S.errDay.ids.includes(w.id)):[];
+const pool=()=>S.mode==="err"?errW():S.mode==="hard"?hardW():S.mode==="fav"?favW():S.mode==="rev"?dueW():S.mode==="listen"?seenW():byTopic();
 
 // порядок новых слов: по кругу из всех тем, чтобы было разнообразно
 const ORDER=(()=>{const g=CATS.map(c=>W.filter(w=>w.c===c[0])),out=[];let k=0;while(out.length<W.length){g.forEach(a=>{if(a[k])out.push(a[k])});k++}return out})();
@@ -602,6 +603,7 @@ function nextCard(){
   fN++;
   const P=pool();
   const r=retry.findIndex(x=>x.due<=fN&&x.c.w.id!==lastId&&P.some(w=>w.id===x.c.w.id));if(r>=0)return retry.splice(r,1)[0].c;
+  if(S.mode==="err"){return P.length?quizFor(pick(notLast(P))):{k:"empty",t:"err"}}
   if(S.mode==="hard"){return P.length?quizFor(pick(notLast(P))):{k:"empty",t:"hard"}}
   if(S.mode==="rev"){return P.length?quizFor(pick(notLast(P))):{k:"empty",t:"rev"}}
   if(S.mode==="listen"){return P.length?{k:"listen",w:pick(notLast(P))}:{k:"empty",t:"listen"}}
@@ -635,6 +637,7 @@ function cardHTML(c){
   if(c.k==="batch")return `<div class="fi party"><div class="emo">🏆</div><div class="word">Порция ${c.n} готова!</div><div class="ru">${c.cnt} слов пройдено. Листай: дальше следующая порция.</div><div class="note">Выучено всего: <b>${byTopic().filter(isM).length} из ${byTopic().length}</b>. Трудных слов: <b>${hardW().length}</b>${hardW().length?", они будут попадаться между новыми.":"."}</div></div>`;
   if(c.k==="empty"&&c.t==="rev"){const nx=W.filter(w=>S.rev[w.id]&&isM(w)).map(w=>S.rev[w.id].due).sort((a,b)=>a-b)[0];return `<div class="fi party"><div class="emo">🔁</div><div class="word">На сегодня повторять нечего</div><div class="note">Выученное слово возвращается на повтор завтра, потом через 3 дня, через неделю, через 2 недели и через месяц. Ошибка сбрасывает интервал.${nx?`<br>Следующий повтор: <b>${new Date(nx).toLocaleString("ru",{day:"numeric",month:"long",hour:"2-digit",minute:"2-digit"})}</b>.`:""}</div><div class="lbtns"><button class="know" data-mode="learn">📚 Учить дальше</button></div></div>`}
   if(c.k==="empty"&&c.t==="listen")return `<div class="fi"><div class="emo">🎧</div><div class="word">Пока нечего слушать</div><div class="note">Здесь звучат слова, которые ты уже видел. Пройди несколько новых слов.</div><div class="lbtns"><button class="know" data-mode="learn">📚 Учить дальше</button></div></div>`;
+  if(c.k==="empty"&&c.t==="err")return `<div class="fi party"><div class="emo">🩹</div><div class="word">Сегодня ошибок нет</div><div class="note">Сюда попадают слова, в которых ты ошибся сегодня. Верный ответ убирает слово отсюда.</div><div class="lbtns"><button class="know" data-mode="learn">📚 Учить дальше</button></div></div>`;
   if(c.k==="empty")return c.t==="hard"?`<div class="fi party"><div class="emo">🧠</div><div class="word">Трудных слов нет</div><div class="note">Сюда попадает слово, если ошибся в нём 2 раза. Чтобы оно вышло отсюда, нужно ответить верно ${HARD} раз.</div><div class="lbtns"><button class="know" data-mode="learn">📚 Учить дальше</button></div></div>`
     :`<div class="fi"><div class="emo">⭐</div><div class="word">Избранное пустое</div><div class="note">Нажми ☆ в углу любой карточки или в «Списке», и слово попадёт сюда.</div><div class="lbtns"><button class="know" data-mode="learn">📚 Учить дальше</button></div></div>`;
   const w=c.w,a=ART(w);
@@ -691,6 +694,7 @@ function know100(el){const w=el._c.w;el._done=1;S.m[w.id]=MASTER;delete S.hard[w
   const sb=el.querySelector(".say");if(sb)sb.hidden=false;
   setTimeout(()=>{const n=el.nextElementSibling;if(n)n.scrollIntoView({behavior:"smooth"})},900)}
 function finish(el,ok){
+  {const d=new Date().toDateString();if(!S.errDay||S.errDay.d!==d)S.errDay={d,ids:[]};const id=el._c.w.id,a=S.errDay.ids;if(!ok){if(!a.includes(id))a.push(id)}else if(S.mode==="err")S.errDay.ids=a.filter(x=>x!==id)}
   el._done=1;el.classList.add("tall");el.querySelectorAll(".hintb,.hint,.kb").forEach(x=>x.remove());el.querySelectorAll(".fopts").forEach(x=>x.classList.add("tw"));const c=el._c,w=c.w,wasH=isH(w),now=Date.now(),rv=S.rev[w.id],wasDue=!wasH&&isDue(w);let msg="";
   S.n++;const ss=sessNow(),wasM=isM(w);ss.n++;if(ok)ss.ok++;if(c.k==="learn")ss.nw++;if(wasDue&&ok)ss.rev++;
   if(ok){S.ok++;S.streak++;S.best=Math.max(S.best,S.streak);
@@ -717,7 +721,7 @@ function finish(el,ok){
 }
 function bar(){const T=byTopic(),n=T.filter(isM).length,nh=hardW().length,nf=favW().length;
   $("#fscore").textContent=`🔥 ${S.streak}`;
-  const fm=$("#fmast");fm.textContent=S.mode==="hard"?`🧠 осталось ${nh}`:S.mode==="rev"?`🔁 осталось ${dueW().length}`:S.mode==="listen"?`🎧 ${seenW().length}`:S.mode==="fav"?`⭐ ${favW().filter(isM).length}/${nf}`:`✅ ${n}/${T.length}`;fm.classList.toggle("done",S.mode==="learn"&&n>=T.length);
+  const fm=$("#fmast");fm.textContent=S.mode==="err"?`🩹 осталось ${errW().length}`:S.mode==="hard"?`🧠 осталось ${nh}`:S.mode==="rev"?`🔁 осталось ${dueW().length}`:S.mode==="listen"?`🎧 ${seenW().length}`:S.mode==="fav"?`⭐ ${favW().filter(isM).length}/${nf}`:`✅ ${n}/${T.length}`;fm.classList.toggle("done",S.mode==="learn"&&n>=T.length);
   const ph=$("#fhard");ph.textContent=`🧠 ${nh}`;ph.classList.toggle("on",S.mode==="hard");
   const nd=dueW().length,pr=$("#frev");pr.textContent=`🔁 ${nd}`;pr.classList.toggle("on",S.mode==="rev");pr.classList.toggle("due",nd>0&&S.mode!=="rev");
   const pf=$("#ffav");pf.textContent=`⭐ ${nf}`;pf.classList.toggle("on",S.mode==="fav");
@@ -757,7 +761,7 @@ function say(t,fromTap){
 // ===== список =====
 function renderList(){
   const nh=hardW().length,nf=favW().length;
-  $("#modes").innerHTML=[["learn","📚 Учить по порциям"],["rev",`🔁 Повтор сегодня (${dueW().length})`],["hard",`🧠 Трудные (${nh})`],["fav",`⭐ Избранное (${nf})`],["listen","🎧 На слух"]].map(([k,l])=>`<button class="topic" data-mode="${k}" aria-pressed="${S.mode===k}">${esc(l)}</button>`).join("");
+  $("#modes").innerHTML=[["learn","📚 Учить по порциям"],["rev",`🔁 Повтор сегодня (${dueW().length})`],["err",`🩹 Ошибки сегодня (${errW().length})`],["hard",`🧠 Трудные (${nh})`],["fav",`⭐ Избранное (${nf})`],["listen","🎧 На слух"]].map(([k,l])=>`<button class="topic" data-mode="${k}" aria-pressed="${S.mode===k}">${esc(l)}</button>`).join("");
   $("#topics").innerHTML=[["all","Все темы"],...CATS.map(c=>[c[0],c[1].split(" ·")[0]])].map(([k,l])=>`<button class="topic" data-k="${k}" aria-pressed="${S.mode==="learn"&&S.topic===k}">${esc(l)}</button>`).join("");
   const row=w=>`<div class="wi${isM(w)?" m":""}${isH(w)?" h":""}"><span class="e">${w.e}</span><div><b>${deHTML(w)}</b><small>${isM(w)?'<span class="ck">✓</span> ':""}${esc(w.ru)}${isH(w)?` · 🧠 ${S.hard[w.id]}/${HARD}`:""}</small></div><button class="s st" data-id="${esc(w.id)}" aria-label="Избранное">${starTxt(w.id)}</button><button class="s" data-say="${esc(w.id)}" aria-label="Послушать">🔊</button></div>`;
   const hs=hardW(),fs=favW();
