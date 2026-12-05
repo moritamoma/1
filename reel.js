@@ -10,6 +10,9 @@
     "#stage.reel>.sl.nx{place-items:center;opacity:.55}" +
     ".nxh{font:600 15px/1.4 system-ui,sans-serif;text-align:center}.nxh b{display:block;font-size:42px;animation:nxu 1.2s ease-in-out infinite}" +
     "@keyframes nxu{50%{transform:translateY(-10px)}}" +
+    "#stage.reel>.sl.past{position:relative}#stage.reel>.sl.past .cd{animation:none}" +
+    "#stage.reel>.sl.past button:not([data-say]):not(.opt):not(.star){opacity:.35}" +
+    ".pastb{position:sticky;top:6px;z-index:3;justify-self:center;margin-bottom:6px;font:600 12px/1 system-ui,sans-serif;background:rgba(0,0,0,.6);color:#fff;border-radius:99px;padding:6px 10px}" +
     ".reelhint{text-align:center;font-size:13px;opacity:.55;margin-top:14px}";
   document.head.appendChild(css);
 
@@ -19,6 +22,10 @@
     stage.classList.add("reel");
     stage.innerHTML = "";
     var cur = null, nx = null, busy = false;
+    // страница ищет элементы карточки через stage.querySelector — направляем поиск в текущую карточку, а не в прошлые
+    var EQ = Element.prototype.querySelector, EQA = Element.prototype.querySelectorAll;
+    stage.querySelector = function (q) { return cur ? EQ.call(cur, q) : EQ.call(stage, q) };
+    stage.querySelectorAll = function (q) { return cur ? EQA.call(cur, q) : EQA.call(stage, q) };
 
     function fit() {
       var t = Math.max(0, Math.round(top.getBoundingClientRect().top));
@@ -57,16 +64,38 @@
       try {
         if (o.leave) o.leave();
         var old = cur;
+        retire(old);
         cur = nx;
         cur.className = "sl";
         cur.innerHTML = "";
         o.render(cur);
-        old.remove();
-        stage.scrollTop = 0;
         sentinel();
+        trim();
         shown();
       } finally { busy = false }
     }
+    // прошлые карточки остаются выше: можно пролистать назад и посмотреть (только просмотр)
+    var KEEP = 3;
+    function retire(sec) {
+      sec.classList.add("past");
+      sec.querySelectorAll("[id]").forEach(function (e) { e.removeAttribute("id") });
+      sec.querySelectorAll("input,textarea").forEach(function (e) { e.readOnly = true; e.tabIndex = -1 });
+      var b = document.createElement("div"); b.className = "pastb"; b.textContent = "↩ прошлая карточка · листай вниз ↓";
+      sec.insertBefore(b, sec.firstChild);
+    }
+    function trim() {
+      var p = EQA.call(stage, ".sl.past");
+      for (var i = 0; i < p.length - KEEP; i++) { var h = p[i].offsetHeight; p[i].remove(); stage.scrollTop -= h }
+    }
+    stage.addEventListener("click", function (e) {
+      var p = e.target.closest && e.target.closest(".sl.past");
+      if (!p) return;
+      e.stopPropagation(); e.preventDefault();
+      var sy = e.target.closest("[data-say]");
+      if (sy && window.DE) DE.speak(sy.dataset.say);
+    }, true);
+    stage.addEventListener("touchend", function (e) { if (e.target.closest && e.target.closest(".sl.past")) e.stopPropagation() }, true);
+    stage.addEventListener("keydown", function (e) { if (e.target.closest && e.target.closest(".sl.past")) { e.stopPropagation(); e.preventDefault() } }, true);
     function settled() {
       if (!nx || busy) return;
       if (stage.scrollTop >= nx.offsetTop - 4) advance();
@@ -80,7 +109,13 @@
 
     var R = {
       start: fresh,
-      redraw: fresh,
+      redraw: function () {
+        if (!cur) return fresh();
+        cur.innerHTML = "";
+        o.render(cur);
+        stage.scrollTo({ top: cur.offsetTop });
+        shown();
+      },
       next: function () {
         if (!nx) return fresh();
         if (window.__REEL_INSTANT) return advance();
