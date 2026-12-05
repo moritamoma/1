@@ -33,6 +33,7 @@ ol{padding-left:20px;margin:6px 0}li{margin:4px 0}
 <div class="wrap">
   <h1>🇩🇪 Deutsch</h1>
   <p>Прогресс сохраняется на этом устройстве после каждого ответа.</p>
+  <a class="go g3" href="cards.html">📒 Мои карточки<small id="pmc">~140 слов из тетради: наборы по 10, 4 шага, повторы</small></a>
   <a class="go g1" href="prefixes.html">🧩 Приставки<small id="pp">…</small></a>
   <a class="go g2" href="words.html">📚 Слова из упражнений<small id="pw">…</small></a>
   <a class="go g5" href="tesha.html">👵 Учебные материалы (тёща)<small id="pt">только материал с фото: таблица, правила, 3 задания</small></a>
@@ -54,7 +55,7 @@ ol{padding-left:20px;margin:6px 0}li{margin:4px 0}
 </div>
 <script>
 {
-const KEYS=["praefix-v2","praefix-v1","wort-v1","konj-strong-v1","konj-modal-v1","tesha-v1","tesha-words-v1"];
+const KEYS=["praefix-v2","praefix-v1","wort-v1","konj-strong-v1","konj-modal-v1","tesha-v1","tesha-words-v1","mycards-v1"];
 const get=k=>{try{return JSON.parse(localStorage.getItem(k))||null}catch(e){return null}};
 const cnt=s=>s&&s.m?new Set([...Object.keys(s.m).filter(k=>s.m[k]>=2&&!(s.hard&&k in s.hard)),...Object.keys(s.got||{})]).size:0;
 const p=get("praefix-v2"),w=get("wort-v1");
@@ -64,6 +65,7 @@ const cj=(k,id,t)=>{const s=get(k);document.getElementById(id).textContent=s&&s.
 cj("konj-strong-v1","ps","nehmen, fahren, laufen, geben, sprechen, lesen, essen, schlafen, tragen, sehen");
 cj("konj-modal-v1","pm","können, müssen, sollen, dürfen, mögen, wollen, möchten");
 {const t=get("tesha-v1");if(t&&t.sum)document.getElementById("pt").textContent=`✅ выучено ${t.sum.learned} из ${t.sum.total}${t.sum.min?` · ⏳ ~${t.sum.min} мин`:" · 🎉"}`}
+{const t=get("mycards-v1");if(t&&t.sum)document.getElementById("pmc").textContent=`✅ выучено ${t.sum.learned} из ${t.sum.total}${t.sum.due?` · 🔁 на повтор ${t.sum.due}`:""}`}
 {const t=get("tesha-words-v1");if(t&&t.sum)document.getElementById("ptw").textContent=`✅ выучено ${t.sum.learned} из ${t.sum.total}${t.sum.due?` · 🔁 на повтор ${t.sum.due}`:""}`}
 let dp=null;const ib=document.getElementById("install");
 addEventListener("beforeinstallprompt",e=>{e.preventDefault();dp=e;ib.hidden=false});

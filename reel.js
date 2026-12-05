@@ -85,7 +85,9 @@
     }
     function trim() {
       var p = EQA.call(stage, ".sl.past");
-      for (var i = 0; i < p.length - KEEP; i++) { var h = p[i].offsetHeight; p[i].remove(); stage.scrollTop -= h }
+      var cut = false;
+      for (var i = 0; i < p.length - KEEP; i++) { p[i].remove(); cut = true }
+      if (cut && cur) stage.scrollTop = cur.offsetTop;
     }
     stage.addEventListener("click", function (e) {
       var p = e.target.closest && e.target.closest(".sl.past");
