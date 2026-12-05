@@ -56,7 +56,7 @@ ol{padding-left:20px;margin:6px 0}li{margin:4px 0}
 {
 const KEYS=["praefix-v2","praefix-v1","wort-v1","konj-strong-v1","konj-modal-v1","tesha-v1","tesha-words-v1"];
 const get=k=>{try{return JSON.parse(localStorage.getItem(k))||null}catch(e){return null}};
-const cnt=s=>s&&s.m?Object.keys(s.m).filter(k=>s.m[k]>=2&&!(s.hard&&k in s.hard)).length:0;
+const cnt=s=>s&&s.m?new Set([...Object.keys(s.m).filter(k=>s.m[k]>=2&&!(s.hard&&k in s.hard)),...Object.keys(s.got||{})]).size:0;
 const p=get("praefix-v2"),w=get("wort-v1");
 document.getElementById("pp").textContent=p&&p.sum?`✅ выучено ${p.sum.learned!=null?p.sum.learned+" из "+p.sum.total:p.sum.verb+" из "+p.sum.verbT}${p.sum.min?` · ⏳ ~${p.sum.min} мин`:""}${(()=>{const n=Object.values(p.it||{}).filter(s=>s.lv>=5&&s.rd<=Date.now()).length;return n?` · 🔁 на повтор ${n}`:""})()}`:"логика приставок + повтор вразнобой";
 document.getElementById("pw").textContent=w?`✅ выучено ${cnt(w)} из 165${cnt(w)<165?` · ⏳ ~${Math.ceil((165-cnt(w))*2.5*7/60)} мин`:""} · 🧠 трудных ${Object.keys(w.hard||{}).length} · ⭐ ${Object.keys(w.fav||{}).length}${(()=>{const n=Object.keys(w.rev||{}).filter(k=>w.rev[k].due<=Date.now()&&(w.m[k]||0)>=2).length;return n?` · 🔁 на повтор ${n}`:""})()}`:"ещё не начато";

@@ -101,6 +101,13 @@ h1{font-size:clamp(28px,6vw,40px);line-height:1.05;font-weight:800}
 @media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
 @media(max-width:420px){.pill{padding:7px 10px;font-size:14px}.bl{gap:5px}}@media(max-width:360px){.pill{padding:6px 8px;font-size:13px}}
 .plr{font-size:.55em;font-weight:500;opacity:.6;white-space:nowrap}
+.gp{display:inline-block;color:#fff!important;border-radius:.28em;padding:0 .22em;line-height:1.2;font-weight:800}
+.gp.g-der{background:#1f63d6}.gp.g-die{background:#d4302a}.gp.g-das{background:#17924b}
+.gn{text-decoration:underline;text-decoration-thickness:.13em;text-underline-offset:.16em}
+.gn.g-der{text-decoration-color:#1f63d6}.gn.g-die{text-decoration-color:#d4302a}.gn.g-das{text-decoration-color:#17924b}
+.gh{margin:10px auto 0;max-width:460px;font-size:14px;line-height:1.45;background:rgba(255,255,255,.55);color:#1a1917;border-radius:12px;padding:8px 10px;text-align:center}
+@media (prefers-color-scheme:dark){.gh{background:rgba(0,0,0,.3);color:inherit}}
+button.g-der,button.g-die,button.g-das{color:#fff}button.g-der{background:#1f63d6}button.g-die{background:#d4302a}button.g-das{background:#17924b}
 </style>
 </head>
 <body>
@@ -558,7 +565,29 @@ const shuf=a=>{a=a.slice();for(let i=a.length-1;i>0;i--){const j=Math.random()*(
 const pick=a=>a[Math.random()*a.length|0];
 const PLM=Object.fromEntries("Tag:Tage,Abend:Abende,Morgen:Morgen,Uhr:Uhren,Sonntag:Sonntage,Samstag:Samstage,Geburtstag:Geburtstage,Mutter:Mütter,Vater:Väter,Bruder:Brüder,Schwester:Schwestern,Oma:Omas,Kind:Kinder,Familie:Familien,Freund:Freunde,Freundin:Freundinnen,Lehrer:Lehrer,Schüler:Schüler,Schule:Schulen,Hausaufgabe:Hausaufgaben,Frage:Fragen,Text:Texte,Regel:Regeln,Buch:Bücher,Geschichte:Geschichten,Film:Filme,Brief:Briefe,Geschenk:Geschenke,Tasche:Taschen,Schlüssel:Schlüssel,Fernseher:Fernseher,Computer:Computer,Licht:Lichter,Fenster:Fenster,Tür:Türen,Zimmer:Zimmer,Garten:Gärten,Zaun:Zäune,Wind:Winde,Auto:Autos,Zug:Züge,Bahnhof:Bahnhöfe,Supermarkt:Supermärkte,Restaurant:Restaurants,Pizza:Pizzas,Rechnung:Rechnungen,Stück:Stücke,Torte:Torten,Flasche:Flaschen,Urlaub:Urlaube,Wettbewerb:Wettbewerbe,Abendessen:Abendessen,Haus:Häuser".split(",").map(x=>x.split(":")));
 const plHTML=a=>a.pl?' <span class="plr">(только мн. ч.)</span>':PLM[a.w]?` <span class="plr">(мн. die ${esc(PLM[a.w])})</span>`:"";
-const deHTML=w=>{const a=ART(w);return a?`<span class="art ${a.a}">${a.a}</span> ${esc(a.w)}${plHTML(a)}`:esc(w.de)};
+// ---------- род: цвет + образ + правило окончания ----------
+const GEN={der:{e:"🔥",v:"взрывается"},die:{e:"❄️",v:"замерзает в лёд"},das:{e:"💎",v:"разбивается как стекло"}};
+const GCOMP={Geburtstag:"der Tag",Abendessen:"das Essen",Supermarkt:"der Markt",Bahnhof:"der Hof",Hausaufgabe:"die Aufgabe",Sonntag:"der Tag",Samstag:"der Tag"};
+const GRULES=[
+ ["die",/^(Mutter|Schwester|Oma|Mama|Tochter|Frau|Tante)$/,()=>"женщина — всегда die"],
+ ["der",/^(Vater|Bruder|Opa|Papa|Sohn|Mann|Onkel|Lehrer|Schüler|Freund)$/,()=>"мужчина — всегда der"],
+ ["die",/(in)$/,()=>"на -in (женщина) — всегда die"],
+ ["die",/(ung|heit|keit|schaft|ion|tät|ik|ei|ie)$/,m=>`на -${m} — всегда die`],
+ ["das",/(chen|lein|ment|um)$/,m=>`на -${m} — всегда das`],
+ ["der",/(ling|ismus)$/,m=>`на -${m} — всегда der`],
+ ["der",/^(Montag|Dienstag|Mittwoch|Donnerstag|Freitag|Morgen|Abend|Mittag|Tag|Winter|Sommer|Frühling|Herbst|Wind|Regen|Schnee)$/,()=>"время суток, дни, погода — der"],
+ ["das",/^(Essen|Schlafen|Leben|Trinken)$/,()=>"глагол, ставший словом — всегда das"],
+ ["die",/e$/,()=>"на -e — чаще всего die"],
+ ["das",/^Ge/,()=>"Ge- в начале — часто das"],
+ ["der",/er$/,()=>"на -er — часто der"],
+];
+function gRule(a,n){if(GCOMP[n]){const c=GCOMP[n];return c.startsWith(a)?`сложное слово: род по последней части — ${c}`:""}
+  for(const [art,rx,f] of GRULES){const m=n.match(rx);if(m&&art===a)return f(m[1]||"")}return ""}
+const gArt=(a,n,pl)=>`<span class="gp g-${a}">${a}</span> <span class="gn g-${a}">${esc(n)}</span>`;
+function gHint(a,n,only){if(!GEN[a]||only)return "";const g=GEN[a],r=gRule(a,n);
+  return `<div class="gh"><span class="gp g-${a}">${a}</span> ${g.e} представь: <b>${esc(n)}</b> ${g.v}${r?`<br>📏 ${r}`:""}</div>`}
+const deHTML=w=>{const a=ART(w);return a?`${gArt(a.a,a.w)}${plHTML(a)}`:esc(w.de)};
+const ghW=w=>{const a=ART(w);return a?gHint(a.a,a.w,a.pl):""};
 const exHTML=w=>{const e=EX[w.de];return e?`<div class="exm"><button class="sayx" data-t="${esc(e.d)}" aria-label="Послушать фразу">🔊</button><div><b class="tw">${esc(e.d)}</b><span>${esc(e.r)}</span></div></div>`:""};
 const hintBtn=w=>isH(w)&&MN[w.de]?`<div class="lbtns"><button class="know hintb">💡 Подсказка</button></div><div class="hint" hidden>💡 ${esc(MN[w.de])}</div>`:"";
 const speakText=w=>w.de.replace(/\s*…\s*/g," ").replace(/ \/ /g,", ").replace(/\s+\?/,"?").trim();
@@ -575,6 +604,8 @@ function sessNow(){const d=new Date().toDateString();if(!S.sess||typeof S.sess!=
   if(S.sess.day!==d){S.sess.day=d;S.sess.today=0}return S.sess}
 const isH=w=>Object.prototype.hasOwnProperty.call(S.hard,w.id);
 const isM=w=>(S.m[w.id]||0)>=MASTER&&!isH(w);
+// для счёта «выучено»: однажды выученное не вычитается
+const isG=w=>{S.got=S.got||{};if(isM(w))S.got[w.id]=1;return !!S.got[w.id]};
 const byTopic=()=>S.topic==="all"?W:W.filter(w=>w.c===S.topic);
 const hardW=()=>W.filter(isH),favW=()=>W.filter(w=>S.fav[w.id]);
 const DAY=864e5,INT=[1,3,7,14,30],INTXT=["завтра","через 3 дня","через неделю","через 2 недели","через месяц"];
@@ -597,7 +628,7 @@ function newBatch(){const P=byTopic(),left=ORDER.filter(w=>P.includes(w)&&S.seen
 let fN=0,col=0,retry=[],lastId=null;
 // смесь заданий: пока слово новое — узнавание (выбор), когда уже знакомо — вспоминание вслух
 function quizFor(w){const a=ART(w),strong=isM(w)||isH(w)||(S.m[w.id]||0)>=1;let r=Math.random();
-  if(a&&!a.pl&&r<(strong?.12:.28))return {k:"art",w};
+  if(a&&!a.pl&&strong&&r<.05)return {k:"art",w};
   r=Math.random();
   if(strong)return {k:r<.4?"recall":r<.6?"back":r<.8?"tr":"listen",w};
   return {k:r<.1?"listen":r<.55?"tr":"back",w};}
@@ -649,7 +680,7 @@ function cardHTML(c){
   if(c.k==="listen"){const o=opts3(w,"ru");return `<div class="fi"><span class="tag">🎧 на слух: что звучит?${hTag(w)}</span><div class="emo">🎧</div><div class="lbtns"><button class="say big" aria-label="Послушать">🔊 Послушать</button></div><div class="q lhid" hidden>${deHTML(w)}</div><div class="fopts g2">${o.map(x=>`<button class="fopt" data-a="${x===w?1:0}">${esc(x.ru)}</button>`).join("")}</div>${hintBtn(w)}<div class="lbtns kb"><button class="know k100">✅ Знаю 100%</button></div><div class="fexp"></div><div class="lbtns"><button class="know peek">🙈 Не слышно? Показать слово</button></div></div>`}
   if(c.k==="tr"){const o=opts3(w,"ru");return `<div class="fi"><span class="tag">что это значит?${hTag(w)}</span><div class="q">${deHTML(w)}</div><div class="lbtns"><button class="say" aria-label="Послушать">🔊</button></div>${hintBtn(w)}<div class="fopts g2">${o.map(x=>`<button class="fopt" data-a="${x===w?1:0}">${esc(x.ru)}</button>`).join("")}</div><div class="lbtns kb"><button class="know k100">✅ Знаю 100%</button></div><div class="fexp"></div></div>`}
   if(c.k==="back"){const o=opts3(w,"de");return `<div class="fi"><span class="tag">как по-немецки?${hTag(w)}</span><div class="emo">${w.e}</div><div class="q">${esc(w.ru)}</div>${hintBtn(w)}<div class="fopts g2">${o.map(x=>`<button class="fopt" data-a="${x===w?1:0}">${esc(x.de)}</button>`).join("")}</div><div class="lbtns kb"><button class="know k100">✅ Знаю 100%</button></div><div class="fexp"></div><div class="lbtns"><button class="say" aria-label="Послушать" hidden>🔊</button></div></div>`}
-  if(c.k==="art")return `<div class="fi"><span class="tag">какой артикль?${hTag(w)}</span><div class="emo">${w.e}</div><div class="q">___ ${esc(a.w)}</div><div class="qs">${esc(w.ru)}</div>${hintBtn(w)}<div class="fopts row3">${["der","die","das"].map(x=>`<button class="fopt ${x}" data-a="${x===a.a?1:0}">${x}</button>`).join("")}</div><div class="lbtns kb"><button class="know k100">✅ Знаю 100%</button></div><div class="fexp"></div><div class="lbtns"><button class="say" aria-label="Послушать" hidden>🔊</button></div></div>`;
+  if(c.k==="art")return `<div class="fi"><span class="tag">какой артикль?${hTag(w)}</span><div class="emo">${w.e}</div><div class="q">___ ${esc(a.w)}</div><div class="qs">${esc(w.ru)}</div>${hintBtn(w)}<div class="fopts row3">${["der","die","das"].map(x=>`<button class="fopt g-${x}" data-a="${x===a.a?1:0}">${x}</button>`).join("")}</div><div class="lbtns kb"><button class="know k100">✅ Знаю 100%</button></div><div class="fexp"></div><div class="lbtns"><button class="say" aria-label="Послушать" hidden>🔊</button></div></div>`;
 }
 const feed=$("#feed");
 const starTxt=id=>S.fav[id]?"⭐":"☆";
@@ -693,10 +724,14 @@ function bindCard(el){
 function know100(el){const w=el._c.w;el._done=1;S.m[w.id]=MASTER;delete S.hard[w.id];S.err[w.id]=0;S.rev[w.id]={l:2,due:Date.now()+INT[2]*DAY};if(!S.seen.includes(w.id))S.seen.push(w.id);
   retry=retry.filter(x=>x.c.w.id!==w.id);[...feed.children].forEach(k=>{if(k!==el&&k._c&&k._c.w&&k._c.w.id===w.id&&!k._played)k.remove()});save();bar();
   el.querySelectorAll(".kb,.hintb,.hint,.reveal,.peek").forEach(x=>x.remove());
-  el.querySelector(".fexp").innerHTML=`<div class="note">✓ <b>${deHTML(w)}</b> = ${esc(w.ru)} отмечено как выученное. Проверю через неделю.</div>${exHTML(w)}`;
+  el.querySelector(".fexp").innerHTML=`<div class="note">✓ <b>${deHTML(w)}</b> = ${esc(w.ru)} отмечено как выученное. Проверю через неделю.${ghW(w)}</div>${exHTML(w)}`;
   const sb=el.querySelector(".say");if(sb)sb.hidden=false;
   setTimeout(()=>{const n=el.nextElementSibling;if(n)n.scrollIntoView({behavior:"smooth"})},900)}
 function finish(el,ok){
+  if(el._c.k==="art"){const w=el._c.w;el._done=1;el.classList.add("tall");el.querySelectorAll(".hintb,.hint,.kb").forEach(x=>x.remove());
+    el.querySelector(".fexp").innerHTML=`<div class="note tw">${ok?"Да! ":"Это "}<b>${deHTML(w)}</b> = ${esc(w.ru)}${ghW(w)}<br><span style="opacity:.7">Тренировка артикля: на прогресс не влияет.</span></div>`;
+    const sb=el.querySelector(".say");if(sb){sb.hidden=false;if(S.snd)say(el._say,true)}
+    setTimeout(()=>{const n=el.nextElementSibling;if(n)n.scrollIntoView({behavior:"smooth"})},ok?1600:3200);return}
   {const d=new Date().toDateString();if(!S.errDay||S.errDay.d!==d)S.errDay={d,ids:[]};const id=el._c.w.id,a=S.errDay.ids;if(!ok){if(!a.includes(id))a.push(id)}else if(S.mode==="err")S.errDay.ids=a.filter(x=>x!==id)}
   el._done=1;el.classList.add("tall");el.querySelectorAll(".hintb,.hint,.kb").forEach(x=>x.remove());el.querySelectorAll(".fopts").forEach(x=>x.classList.add("tw"));const c=el._c,w=c.w,wasH=isH(w),now=Date.now(),rv=S.rev[w.id],wasDue=!wasH&&isDue(w);let msg="";
   S.n++;const ss=sessNow(),wasM=isM(w);ss.n++;if(ok)ss.ok++;if(c.k==="learn")ss.nw++;if(wasDue&&ok)ss.rev++;
@@ -719,12 +754,12 @@ function finish(el,ok){
   const sb=el.querySelector(".say");if(sb){sb.hidden=false;if(S.snd)say(el._say,true)}
   if(c.k==="learn"){const em=el.querySelector(".emo");em.textContent=w.e;em.style.animation="none";void em.offsetWidth;em.style.animation="pop .5s both"}
   const head=c.k==="tr"||c.k==="learn"?`<b>${deHTML(w)}</b> = ${esc(w.ru)}`:`${w.e} <b>${deHTML(w)}</b> = ${esc(w.ru)}`;
-  el.querySelector(".fexp").innerHTML=`<div class="note tw">${ok?"Да! ":"Запомни: "}${head}<br>${w.n}${c.k==="learn"&&sepInfo(w)?"<br>"+sepInfo(w):""}${!wasH&&!wasDue&&ok&&isM(w)?'<br><b style="color:var(--ok)">✓ Выучено!</b>':""}${msg}${(c.k==="learn"||!ok||wasH)&&MN[w.de]?`<br>💡 ${esc(MN[w.de])}`:""}</div>${exHTML(w)}`;
+  el.querySelector(".fexp").innerHTML=`<div class="note tw">${ok?"Да! ":"Запомни: "}${head}${ghW(w)||"<br>"}${w.n}${c.k==="learn"&&sepInfo(w)?"<br>"+sepInfo(w):""}${!wasH&&!wasDue&&ok&&isM(w)?'<br><b style="color:var(--ok)">✓ Выучено!</b>':""}${msg}${(c.k==="learn"||!ok||wasH)&&MN[w.de]?`<br>💡 ${esc(MN[w.de])}`:""}</div>${exHTML(w)}`;
   if(ok&&c.k!=="learn")setTimeout(()=>{const n=el.nextElementSibling;if(n)n.scrollIntoView({behavior:"smooth"})},S.snd?2600:1800);
 }
-function bar(){const T=byTopic(),n=T.filter(isM).length,nh=hardW().length,nf=favW().length;
+function bar(){const T=byTopic(),n=T.filter(isG).length,nh=hardW().length,nf=favW().length;
   $("#fscore").textContent=`🔥 ${S.streak}`;
-  const fm=$("#fmast");fm.textContent=S.mode==="err"?`🩹 осталось ${errW().length}`:S.mode==="hard"?`🧠 осталось ${nh}`:S.mode==="rev"?`🔁 осталось ${dueW().length}`:S.mode==="listen"?`🎧 ${seenW().length}`:S.mode==="fav"?`⭐ ${favW().filter(isM).length}/${nf}`:`✅ ${n}/${T.length}`;fm.classList.toggle("done",S.mode==="learn"&&n>=T.length);
+  const fm=$("#fmast");fm.textContent=S.mode==="err"?`🩹 осталось ${errW().length}`:S.mode==="hard"?`🧠 осталось ${nh}`:S.mode==="rev"?`🔁 осталось ${dueW().length}`:S.mode==="listen"?`🎧 ${seenW().length}`:S.mode==="fav"?`⭐ ${favW().filter(isG).length}/${nf}`:`✅ ${n}/${T.length}`;fm.classList.toggle("done",S.mode==="learn"&&n>=T.length);
   const ph=$("#fhard");ph.textContent=`🧠 ${nh}`;ph.classList.toggle("on",S.mode==="hard");
   const nd=dueW().length,pr=$("#frev");pr.textContent=`🔁 ${nd}`;pr.classList.toggle("on",S.mode==="rev");pr.classList.toggle("due",nd>0&&S.mode!=="rev");
   const pf=$("#ffav");pf.textContent=`⭐ ${nf}`;pf.classList.toggle("on",S.mode==="fav");
@@ -766,11 +801,11 @@ function renderList(){
   const nh=hardW().length,nf=favW().length;
   $("#modes").innerHTML=[["learn","📚 Учить по порциям"],["rev",`🔁 Повтор сегодня (${dueW().length})`],["err",`🩹 Ошибки сегодня (${errW().length})`],["hard",`🧠 Трудные (${nh})`],["fav",`⭐ Избранное (${nf})`],["listen","🎧 На слух"]].map(([k,l])=>`<button class="topic" data-mode="${k}" aria-pressed="${S.mode===k}">${esc(l)}</button>`).join("");
   $("#topics").innerHTML=[["all","Все темы"],...CATS.map(c=>[c[0],c[1].split(" ·")[0]])].map(([k,l])=>`<button class="topic" data-k="${k}" aria-pressed="${S.mode==="learn"&&S.topic===k}">${esc(l)}</button>`).join("");
-  const row=w=>`<div class="wi${isM(w)?" m":""}${isH(w)?" h":""}"><span class="e">${w.e}</span><div><b>${deHTML(w)}</b><small>${isM(w)?'<span class="ck">✓</span> ':""}${esc(w.ru)}${isH(w)?` · 🧠 ${S.hard[w.id]}/${HARD}`:""}</small></div><button class="s st" data-id="${esc(w.id)}" aria-label="Избранное">${starTxt(w.id)}</button><button class="s" data-say="${esc(w.id)}" aria-label="Послушать">🔊</button></div>`;
+  const row=w=>`<div class="wi${isG(w)?" m":""}${isH(w)?" h":""}"><span class="e">${w.e}</span><div><b>${deHTML(w)}</b><small>${isG(w)?'<span class="ck">✓</span> ':""}${esc(w.ru)}${isH(w)?` · 🧠 ${S.hard[w.id]}/${HARD}`:""}</small></div><button class="s st" data-id="${esc(w.id)}" aria-label="Избранное">${starTxt(w.id)}</button><button class="s" data-say="${esc(w.id)}" aria-label="Послушать">🔊</button></div>`;
   const hs=hardW(),fs=favW();
   $("#groups").innerHTML=(hs.length?`<section class="grp"><h2>🧠 Трудные<span>нужно ${HARD} верных ответов</span></h2><div class="wl">${hs.map(row).join("")}</div></section>`:"")+
-    (fs.length?`<section class="grp"><h2>⭐ Избранное<span>${fs.filter(isM).length} / ${fs.length}</span></h2><div class="wl">${fs.map(row).join("")}</div></section>`:"")+
-    CATS.map(([c,name])=>{const ws=W.filter(w=>w.c===c),n=ws.filter(isM).length;
+    (fs.length?`<section class="grp"><h2>⭐ Избранное<span>${fs.filter(isG).length} / ${fs.length}</span></h2><div class="wl">${fs.map(row).join("")}</div></section>`:"")+
+    CATS.map(([c,name])=>{const ws=W.filter(w=>w.c===c),n=ws.filter(isG).length;
     return `<section class="grp"><h2>${esc(name)}<span>${n} / ${ws.length}</span></h2><div class="prog"><i style="width:${n/ws.length*100}%"></i></div><div class="wl">${ws.map(row).join("")}</div></section>`}).join("");
 }
 $("#groups").addEventListener("click",e=>{const st=e.target.closest(".st");if(st){toggleFav(st.dataset.id);renderList();return}
@@ -785,7 +820,7 @@ $("#fhard").onclick=()=>setMode(S.mode==="hard"?"learn":"hard");
 $("#ffav").onclick=()=>setMode(S.mode==="fav"?"learn":"fav");
 $("#frev").onclick=()=>setMode(S.mode==="rev"?"learn":"rev");
 setInterval(()=>{if(!document.hidden)bar()},60000);
-$("#reset").onclick=e=>{const b=e.target;if(b.dataset.c){S={ok:0,n:0,streak:0,best:0,m:{},seen:[],topic:"all",snd:S.snd,done:{},mode:"learn",err:{},hard:{},fav:S.fav,batch:null,bn:0,rev:{}};save();renderList();restart();b.textContent="Сбросить прогресс";delete b.dataset.c}else{b.dataset.c=1;b.textContent="Точно сбросить? (избранное останется)"}};
+$("#reset").onclick=e=>{const b=e.target;if(b.dataset.c){S={got:{},ok:0,n:0,streak:0,best:0,m:{},seen:[],topic:"all",snd:S.snd,done:{},mode:"learn",err:{},hard:{},fav:S.fav,batch:null,bn:0,rev:{}};save();renderList();restart();b.textContent="Сбросить прогресс";delete b.dataset.c}else{b.dataset.c=1;b.textContent="Точно сбросить? (избранное останется)"}};
 $("#snd").onclick=()=>{S.snd=!S.snd;save();bar();if(S.snd)say("Los geht's!",true)};
 const goNext=d=>feed.scrollBy({top:d*feed.clientHeight,behavior:"smooth"});
 document.addEventListener("keydown",e=>{if(document.body.classList.contains("list"))return;if(e.key==="ArrowDown"||e.key==="PageDown"){e.preventDefault();goNext(1)}if(e.key==="ArrowUp"||e.key==="PageUp"){e.preventDefault();goNext(-1)}});

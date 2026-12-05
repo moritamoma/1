@@ -224,9 +224,9 @@ let resetN=0;
 if(S.last&&Date.now()-S.last>BREAK){const ids=Object.keys(S.it).filter(id=>S.it[id].st>=1);
   shuf(ids).forEach((id,k)=>{const x=S.it[id];x.st=1;x.due=S.c+k*2});resetN=ids.length;}
 const isL=id=>S.it[id]&&S.it[id].st>=1;
-function summary(){const learned=ITEMS.filter(x=>isL(x.id)).length;let left=0;
+function summary(){S.got=S.got||{};ITEMS.forEach(x=>{if(isL(x.id))S.got[x.id]=1});const learned=ITEMS.filter(x=>S.got[x.id]).length,re=ITEMS.filter(x=>S.got[x.id]&&!isL(x.id)).length;let left=0;
   ITEMS.forEach(x=>{const s=S.it[x.id];if(!s)left+=LEARN+.4;else if(s.st<1)left+=LEARN-(s.ok||0)});
-  return {learned,total:ITEMS.length,min:Math.ceil(left*8/60)}}
+  return {learned,re,total:ITEMS.length,min:Math.ceil(left*8/60)}}
 const save=()=>{S.last=Date.now();S.sum=summary();try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}};
 function grade(id,ok){const s=S.it[id]||(S.it[id]={st:0,ok:0,due:0});
   if(ok){S.ok++;if(s.st>=1){s.st=Math.min(s.st+1,REV.length);s.due=S.c+REV[s.st-1]}else{s.ok=(s.ok||0)+1;if(s.ok>=LEARN){s.st=1;s.due=S.c+REV[0]}else s.due=S.c+4}}
@@ -367,7 +367,7 @@ $("#modes").addEventListener("click",e=>{const b=e.target.closest("[data-mode]")
 function bar(){modes();const s=summary();$("#pL").textContent=`✅ ${s.learned} из ${s.total}`;$("#pT").textContent=s.min?`⏳ ~${s.min} мин`:"🎉 всё";$("#snd").textContent=S.snd?"🔊":"🔇";const nf=Object.keys(S.fav||{}).length;$("#favBtn").textContent=`⭐ ${nf}`;$("#favBtn").classList.toggle("on",S.mode==="fav");
   $("#mbar").style.width=s.learned/s.total*100+"%";
   const nx=Object.values(S.it).filter(x=>x.st>=1).map(x=>x.due-S.c).filter(n=>n>0).sort((a,b)=>a-b)[0];
-  $("#rl").textContent=`выучено ${s.learned} из ${s.total}`+(nx?` · следующий повтор выученного через ${nx} карт.`:"")}
+  $("#rl").textContent=`выучено ${s.learned} из ${s.total}`+(s.re?` · 🔁 повторить ${s.re}`:"")+(nx?` · следующий повтор выученного через ${nx} карт.`:"")}
 $("#favBtn").onclick=()=>{if($("#ref").classList.contains("on"))$("#refBtn").click();setMode(S.mode==="fav"?"all":"fav")};
 $("#snd").onclick=()=>{S.snd=!S.snd;save();bar();if(S.snd)say("Los geht's!")};
 function say(t){if(window.DE&&DE.speak)DE.speak(t,.85)}

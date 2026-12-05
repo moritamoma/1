@@ -247,9 +247,10 @@ try{const s=JSON.parse(localStorage.getItem(KEY));if(s)S={...S,...s}}catch(e){}
 const GAP=[2,3,6,12,25],DAY=864e5,INT=[1,3,7,14,30],LIMIT=8;
 const lvOf=id=>S.it[id]?S.it[id].lv:-1;
 function summary(){
-  const vl=V.filter(v=>lvOf(v.id)>=3).length;
-  const pl=PX.filter(x=>lvOf(x.id)>=3&&x.vs.filter(v=>lvOf(v.id)>=3).length>=Math.ceil(x.vs.length*2/3)).length;
-  const all=[...PX,...V],learned=all.filter(x=>lvOf(x.id)>=3).length;
+  S.got=S.got||{};const G=id=>{if(lvOf(id)>=3)S.got[id]=1;return !!S.got[id]};
+  const vl=V.filter(v=>G(v.id)).length;
+  const pl=PX.filter(x=>G(x.id)&&x.vs.filter(v=>G(v.id)).length>=Math.ceil(x.vs.length*2/3)).length;
+  const all=[...PX,...V],learned=all.filter(x=>G(x.id)).length;
   let left=0;all.forEach(x=>{const l=lvOf(x.id);if(l<3)left+=l<0?3.3:3-l});
   return {pre:pl,preT:PX.length,verb:vl,verbT:V.length,learned,total:all.length,min:Math.ceil(left*7/60)};
 }

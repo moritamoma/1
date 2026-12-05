@@ -179,9 +179,10 @@ const GAP=[2,3,6,12,25],DAY=864e5,INT=[1,3,7,14,30];
 const lvOf=id=>S.it[id]?S.it[id].lv:-1;
 const SEC=9;
 function summary(){
-  const learned=ITEMS.filter(id=>lvOf(id)>=3).length;
+  S.got=S.got||{};const G=id=>{if(lvOf(id)>=3)S.got[id]=1;return !!S.got[id]};
+  const learned=ITEMS.filter(G).length;
   let left=0;ITEMS.forEach(id=>{const l=lvOf(id);if(l<3)left+=l<0?(id.startsWith("C:")&&regular(+id.split(":")[2])?2:3)+.3:3-l});
-  return {learned,total:ITEMS.length,min:Math.ceil(left*SEC/60),verbs:VB.filter(v=>itemsOf(v).every(id=>lvOf(id)>=3)).length,verbsT:VB.length};
+  return {learned,total:ITEMS.length,min:Math.ceil(left*SEC/60),verbs:VB.filter(v=>itemsOf(v).every(G)).length,verbsT:VB.length};
 }
 const save=()=>{S.sum=summary();try{localStorage.setItem(SET.key,JSON.stringify(S))}catch(e){}};
 const isDue=s=>s&&(s.lv<5?s.due<=S.n:(s.rd||0)<=Date.now());
