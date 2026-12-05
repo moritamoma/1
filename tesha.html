@@ -2,7 +2,7 @@
 <html lang="ru">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="viewport" content="width=device-width, initial-scale=1, interactive-widget=resizes-content">
 <title>Учебные материалы (тёща)</title>
 <link rel="manifest" href="manifest.json"><meta name="theme-color" content="#1a1917"><link rel="icon" href="icon-192.png"><link rel="apple-touch-icon" href="icon-192.png">
 <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -72,6 +72,7 @@ table.t{width:100%;border-collapse:collapse;font-size:15px}table.t td{padding:5p
 <div class="bar"><div class="bl"><span class="pill" id="pL">✅ 0</span><span class="pill" id="pT">⏳ …</span><button class="pill" id="snd" aria-label="Автоозвучка">🔇</button><button class="pill" id="favBtn" aria-label="Избранное">⭐ 0</button></div><button class="pill" id="refBtn" aria-label="Всё">📖</button></div>
 <div class="mbar"><i id="mbar"></i></div><div id="rl"></div><div id="modes"></div>
 <main id="stage"></main>
+<script src="reel.js"></script>
 <div id="ref"></div>
 <script>
 // ====== Материал с фото ======
@@ -309,9 +310,9 @@ function feedback(c,ok){let h="",sayT="";
 
 // ---------- отрисовка ----------
 const stage=$("#stage");let C=null,timer=0,col=0;
-function show(){clearTimeout(timer);C=nextCard();if(C.id)last=C.id;
+function render(sec){clearTimeout(timer);C=nextCard();if(C.id)last=C.id;
   const fid=C.id||(C.x&&C.x.id);
-  stage.innerHTML=`<div class="cd c${col++%5}">${fid?`<button class="star" data-fav="${esc(fid)}" aria-label="В избранное">${S.fav[fid]?"⭐":"☆"}</button>`:""}${S.mode==="fav"&&fid?'<span class="tag">⭐ избранное</span><br>':""}${cardHTML(C)}</div>`;window.scrollTo(0,0);bar();
+  sec.innerHTML=`<div class="cd c${col++%5}">${fid?`<button class="star" data-fav="${esc(fid)}" aria-label="В избранное">${S.fav[fid]?"⭐":"☆"}</button>`:""}${S.mode==="fav"&&fid?'<span class="tag">⭐ избранное</span><br>':""}${cardHTML(C)}</div>`;bar();
   const gi=$("#gin");if(gi)setTimeout(()=>gi.focus({preventScroll:true}),150);
   if(S.snd){if(C.k==="learnV")say(C.x.v.verb);else if(C.k==="V"&&C.t==="de")say(C.x.v.verb);else if(C.k==="S")say(C.x.verb)}}
 const nrm=x=>String(x).toLowerCase().replace(/ä/g,"ae").replace(/ö/g,"oe").replace(/ü/g,"ue").replace(/ß/g,"ss").replace(/[.,!?]/g,"").replace(/\s+/g," ").trim();
@@ -326,9 +327,9 @@ function done(ok){if(C.answered)return;C.answered=1;noteErr(C.id,ok);grade(C.id,
   const f=feedback(C,ok);stage.querySelector(".fb").innerHTML=f.html;if(S.snd&&f.sayT)say(f.sayT);
   if(ok)timer=setTimeout(()=>{if(C&&C.answered)show()},S.snd?2800:1800);else stage.querySelector(".fb").scrollIntoView({behavior:"smooth",block:"nearest"})}
 function markGood(){stage.querySelectorAll(".opt").forEach(x=>{if(C.opts[+x.dataset.i]===C.good)x.classList.add("good")})}
-function skip(){const id=C.id||(C.x&&C.x.id);if(id&&S.it[id]&&!C.answered)S.it[id].due=Math.max(S.it[id].due,S.c+5);save();show()}
+function skip(){show()}
 function toggleFav(id){if(S.fav[id])delete S.fav[id];else S.fav[id]=1;save();bar()}
-function setMode(m){S.mode=m;save();show()}
+function setMode(m){S.mode=m;save();redraw()}
 // свайп влево = пропустить
 {let x0=null,y0=0;stage.addEventListener("touchstart",e=>{const t=e.touches[0];x0=t.clientX;y0=t.clientY},{passive:true});
  stage.addEventListener("touchend",e=>{if(x0==null)return;const t=e.changedTouches[0],dx=t.clientX-x0,dy=t.clientY-y0;x0=null;
@@ -338,7 +339,7 @@ stage.addEventListener("click",e=>{const t=e.target;
   if(t.closest("[data-skip]")){skip();return}
   const md=t.closest("[data-mode]");if(md){setMode(md.dataset.mode);return}
   const sy=t.closest("[data-say]");if(sy){say(sy.dataset.say);return}
-  const nx=t.closest("[data-next]");if(nx){if(C.k==="rule"){S.rules=1;save()}show();return}
+  const nx=t.closest("[data-next]");if(nx){show();return}
   const kn=t.closest("[data-know]");if(kn){know(kn.dataset.know);show();return}
   if(C.answered){clearTimeout(timer);return}
   const ky=t.closest("[data-key]");if(ky){const i=$("#gin");if(i&&!i.readOnly){const a=i.selectionStart??i.value.length,b=i.selectionEnd??a;i.value=i.value.slice(0,a)+ky.dataset.key+i.value.slice(b);i.focus();i.setSelectionRange(a+1,a+1)}return}
@@ -372,7 +373,10 @@ $("#snd").onclick=()=>{S.snd=!S.snd;save();bar();if(S.snd)say("Los geht's!")};
 function say(t){if(window.DE&&DE.speak)DE.speak(t,.85)}
 
 window.__T={SS,ITEMS,TV,bads,cur:()=>C,st:()=>S};
-save();show();
+const R=reel(stage,{render,leave(){if(C&&C.k==="rule"){S.rules=1;save()}clearTimeout(timer);const id=C&&(C.id||(C.x&&C.x.id));if(id&&S.it[id]&&!C.answered){S.it[id].due=Math.max(S.it[id].due,S.c+5);save()}}});
+function show(){R.next()}
+function redraw(){R.redraw()}
+save();redraw();
 }
 </script>
 <script src="gloss.js"></script>

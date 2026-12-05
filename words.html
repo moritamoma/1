@@ -100,6 +100,7 @@ h1{font-size:clamp(28px,6vw,40px);line-height:1.05;font-weight:800}
 .wi .ck{color:var(--ok);font-weight:800}
 @media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
 @media(max-width:420px){.pill{padding:7px 10px;font-size:14px}.bl{gap:5px}}@media(max-width:360px){.pill{padding:6px 8px;font-size:13px}}
+.plr{font-size:.55em;font-weight:500;opacity:.6;white-space:nowrap}
 </style>
 </head>
 <body>
@@ -555,7 +556,9 @@ const $=s=>document.querySelector(s);
 const esc=s=>String(s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 const shuf=a=>{a=a.slice();for(let i=a.length-1;i>0;i--){const j=Math.random()*(i+1)|0;[a[i],a[j]]=[a[j],a[i]]}return a};
 const pick=a=>a[Math.random()*a.length|0];
-const deHTML=w=>{const a=ART(w);return a?`<span class="art ${a.a}">${a.a}</span> ${esc(a.w)}${a.pl?' <small class="small">(мн.ч.)</small>':""}`:esc(w.de)};
+const PLM=Object.fromEntries("Tag:Tage,Abend:Abende,Morgen:Morgen,Uhr:Uhren,Sonntag:Sonntage,Samstag:Samstage,Geburtstag:Geburtstage,Mutter:Mütter,Vater:Väter,Bruder:Brüder,Schwester:Schwestern,Oma:Omas,Kind:Kinder,Familie:Familien,Freund:Freunde,Freundin:Freundinnen,Lehrer:Lehrer,Schüler:Schüler,Schule:Schulen,Hausaufgabe:Hausaufgaben,Frage:Fragen,Text:Texte,Regel:Regeln,Buch:Bücher,Geschichte:Geschichten,Film:Filme,Brief:Briefe,Geschenk:Geschenke,Tasche:Taschen,Schlüssel:Schlüssel,Fernseher:Fernseher,Computer:Computer,Licht:Lichter,Fenster:Fenster,Tür:Türen,Zimmer:Zimmer,Garten:Gärten,Zaun:Zäune,Wind:Winde,Auto:Autos,Zug:Züge,Bahnhof:Bahnhöfe,Supermarkt:Supermärkte,Restaurant:Restaurants,Pizza:Pizzas,Rechnung:Rechnungen,Stück:Stücke,Torte:Torten,Flasche:Flaschen,Urlaub:Urlaube,Wettbewerb:Wettbewerbe,Abendessen:Abendessen,Haus:Häuser".split(",").map(x=>x.split(":")));
+const plHTML=a=>a.pl?' <span class="plr">(только мн. ч.)</span>':PLM[a.w]?` <span class="plr">(мн. die ${esc(PLM[a.w])})</span>`:"";
+const deHTML=w=>{const a=ART(w);return a?`<span class="art ${a.a}">${a.a}</span> ${esc(a.w)}${plHTML(a)}`:esc(w.de)};
 const exHTML=w=>{const e=EX[w.de];return e?`<div class="exm"><button class="sayx" data-t="${esc(e.d)}" aria-label="Послушать фразу">🔊</button><div><b class="tw">${esc(e.d)}</b><span>${esc(e.r)}</span></div></div>`:""};
 const hintBtn=w=>isH(w)&&MN[w.de]?`<div class="lbtns"><button class="know hintb">💡 Подсказка</button></div><div class="hint" hidden>💡 ${esc(MN[w.de])}</div>`:"";
 const speakText=w=>w.de.replace(/\s*…\s*/g," ").replace(/ \/ /g,", ").replace(/\s+\?/,"?").trim();
