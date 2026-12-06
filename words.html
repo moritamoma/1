@@ -24,9 +24,9 @@ h1,h2,h3{font-family:Rubik,system-ui,sans-serif;margin:0}
 button:focus-visible{outline:3px solid var(--red);outline-offset:2px}
 .der{color:var(--der)}.die{color:var(--die)}.das{color:var(--das)}.pl{color:var(--die)}
 /* feed */
-#feed{position:fixed;inset:0;overflow-y:auto;scroll-snap-type:y mandatory;overscroll-behavior:contain;scrollbar-width:none}
+#feed{position:fixed;inset:0;display:flex;overflow-x:auto;overflow-y:hidden;scroll-snap-type:x mandatory;overscroll-behavior:contain;scrollbar-width:none}html,body{overscroll-behavior:none}
 #feed::-webkit-scrollbar{display:none}
-.fc{height:100%;scroll-snap-align:start;scroll-snap-stop:always;display:grid;place-items:center;padding:72px max(5vw,18px) 44px;position:relative;overflow:hidden}
+.fc{flex:0 0 100%;width:100%;height:100%;scroll-snap-align:start;scroll-snap-stop:always;display:grid;align-items:safe center;justify-items:center;padding:72px max(5vw,18px) 44px;position:relative;overflow-x:hidden;overflow-y:auto;overscroll-behavior:contain}
 .c0{background:light-dark(#ffd84d,#3d3210)}.c1{background:light-dark(#ff9e80,#3f1f17)}.c2{background:light-dark(#8fd3ff,#122c3d)}.c3{background:light-dark(#c9b8ff,#251d40)}.c4{background:light-dark(#9ee6b8,#14301f)}
 .fi{width:100%;max-width:560px;text-align:center}
 .emo{font-size:clamp(68px,18vw,104px);line-height:1;margin-bottom:12px;filter:drop-shadow(0 6px 10px rgba(0,0,0,.15))}
@@ -697,7 +697,7 @@ function schedule(w,el,gaps){
 }
 function addCards(n){for(let j=0;j<n;j++){const c=nextCard();if(c.w)lastId=c.w.id;feed.appendChild(mkCard(c))}}
 function mkCard(c){{const el=document.createElement("section");el.className="fc c"+(col++%5);el.innerHTML=cardHTML(c)+(c.w?`<button class="star" data-id="${esc(c.w.id)}" aria-label="В избранное">${starTxt(c.w.id)}</button>`:"");el._c=c;el._say=c.w?speakText(c.w):c.k==="done"||c.k==="batch"?"Super!":"";el._t=Date.now();bindCard(el);io.observe(el);return el}}
-const io=new IntersectionObserver(es=>es.forEach(e=>{if(!e.isIntersecting||(e.intersectionRatio<.6&&e.intersectionRect.height<feed.clientHeight*.55))return;const el=e.target;
+const io=new IntersectionObserver(es=>es.forEach(e=>{if(!e.isIntersecting||(e.intersectionRatio<.6&&e.intersectionRect.width<feed.clientWidth*.55))return;const el=e.target;
   if(!el._played){el._played=1;el.classList.add("live");const b=el.querySelector(".say");if((S.snd||el._c.k==="listen")&&b&&!b.hidden)setTimeout(()=>say(el._say),250)}
   if([...feed.children].indexOf(el)>feed.children.length-3)addCards(4)}),{root:feed,threshold:[0,.2,.4,.6,.8]});
 function toggleFav(id){if(S.fav[id])delete S.fav[id];else S.fav[id]=1;save();document.querySelectorAll(".star").forEach(s=>{if(s.dataset.id===id)s.textContent=starTxt(id)});bar()}
@@ -813,7 +813,7 @@ $("#groups").addEventListener("click",e=>{const st=e.target.closest(".st");if(st
 function setMode(m){S.mode=m;save();restart();document.body.classList.remove("list");feed.focus()}
 $("#modes").addEventListener("click",e=>{const b=e.target.closest("[data-mode]");if(b)setMode(b.dataset.mode)});
 $("#topics").addEventListener("click",e=>{const b=e.target.closest(".topic");if(!b)return;if(S.topic!==b.dataset.k){S.topic=b.dataset.k;S.batch=[]}setMode("learn")});
-function restart(){feed.innerHTML="";retry=[];fN=0;lastId=null;bar();addCards(5);feed.scrollTop=0}
+function restart(){feed.innerHTML="";retry=[];fN=0;lastId=null;bar();addCards(5);feed.scrollLeft=0}
 $("#toList").onclick=()=>{renderList();document.body.classList.add("list");window.scrollTo(0,0)};
 $("#toFeed").onclick=()=>{document.body.classList.remove("list");feed.focus()};
 $("#fhard").onclick=()=>setMode(S.mode==="hard"?"learn":"hard");
@@ -822,8 +822,8 @@ $("#frev").onclick=()=>setMode(S.mode==="rev"?"learn":"rev");
 setInterval(()=>{if(!document.hidden)bar()},60000);
 $("#reset").onclick=e=>{const b=e.target;if(b.dataset.c){S={got:{},ok:0,n:0,streak:0,best:0,m:{},seen:[],topic:"all",snd:S.snd,done:{},mode:"learn",err:{},hard:{},fav:S.fav,batch:null,bn:0,rev:{}};save();renderList();restart();b.textContent="Сбросить прогресс";delete b.dataset.c}else{b.dataset.c=1;b.textContent="Точно сбросить? (избранное останется)"}};
 $("#snd").onclick=()=>{S.snd=!S.snd;save();bar();if(S.snd)say("Los geht's!",true)};
-const goNext=d=>feed.scrollBy({top:d*feed.clientHeight,behavior:"smooth"});
-document.addEventListener("keydown",e=>{if(document.body.classList.contains("list"))return;if(e.key==="ArrowDown"||e.key==="PageDown"){e.preventDefault();goNext(1)}if(e.key==="ArrowUp"||e.key==="PageUp"){e.preventDefault();goNext(-1)}});
+const goNext=d=>feed.scrollBy({left:d*feed.clientWidth,behavior:"smooth"});
+document.addEventListener("keydown",e=>{if(document.body.classList.contains("list"))return;if(/^(INPUT|TEXTAREA)$/.test(e.target.tagName))return;if(e.key==="ArrowRight"||e.key==="ArrowDown"||e.key==="PageDown"){e.preventDefault();goNext(1)}if(e.key==="ArrowLeft"||e.key==="ArrowUp"||e.key==="PageUp"){e.preventDefault();goNext(-1)}});
 window.__T={W,EX,MN};
 bar();addCards(5);feed.focus();
 }

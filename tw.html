@@ -386,8 +386,6 @@ function done(ok){if(C.answered)return;C.answered=1;const art=C.dir==="art";if(!
   if(ok)timer=setTimeout(()=>{if(C&&C.answered)show()},S.snd?2600:1700);else stage.querySelector(".fb").scrollIntoView({behavior:"smooth",block:"nearest"})}
 function skip(){show()}
 function toggleFav(id){if(S.fav[id])delete S.fav[id];else S.fav[id]=1;save();bar()}
-{let x0=null,y0=0;stage.addEventListener("touchstart",e=>{const t=e.touches[0];x0=t.clientX;y0=t.clientY},{passive:true});
- stage.addEventListener("touchend",e=>{if(x0==null)return;const t=e.changedTouches[0],dx=t.clientX-x0,dy=t.clientY-y0;x0=null;if(dx<-70&&Math.abs(dy)<60)skip()},{passive:true});}
 stage.addEventListener("click",e=>{const t=e.target;
   const sy=t.closest("[data-say]");if(sy){say(sy.dataset.say);return}
   const fv=t.closest("[data-fav]");if(fv){toggleFav(fv.dataset.fav);fv.textContent=S.fav[fv.dataset.fav]?"⭐":"☆";return}

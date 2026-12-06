@@ -330,10 +330,6 @@ function markGood(){stage.querySelectorAll(".opt").forEach(x=>{if(C.opts[+x.data
 function skip(){show()}
 function toggleFav(id){if(S.fav[id])delete S.fav[id];else S.fav[id]=1;save();bar()}
 function setMode(m){S.mode=m;save();redraw()}
-// свайп влево = пропустить
-{let x0=null,y0=0;stage.addEventListener("touchstart",e=>{const t=e.touches[0];x0=t.clientX;y0=t.clientY},{passive:true});
- stage.addEventListener("touchend",e=>{if(x0==null)return;const t=e.changedTouches[0],dx=t.clientX-x0,dy=t.clientY-y0;x0=null;
-   if(dx<-70&&Math.abs(dy)<60&&!(e.target.closest&&e.target.closest(".tiles")))skip()},{passive:true});}
 stage.addEventListener("click",e=>{const t=e.target;
   const fv=t.closest("[data-fav]");if(fv){toggleFav(fv.dataset.fav);fv.textContent=S.fav[fv.dataset.fav]?"⭐":"☆";return}
   if(t.closest("[data-skip]")){skip();return}

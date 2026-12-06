@@ -19,10 +19,10 @@
 body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 "Golos Text",system-ui,sans-serif;overflow:hidden}
 button{font-family:inherit}
 button:focus-visible{outline:3px solid var(--red);outline-offset:2px}
-#feed{position:fixed;inset:0;overflow-y:auto;scroll-snap-type:y mandatory;overscroll-behavior:contain;scrollbar-width:none}
+#feed{position:fixed;inset:0;display:flex;overflow-x:auto;overflow-y:hidden;scroll-snap-type:x mandatory;overscroll-behavior:contain;scrollbar-width:none}html,body{overscroll-behavior:none}
 #feed::-webkit-scrollbar{display:none}
-.fc{height:100%;scroll-snap-align:start;scroll-snap-stop:always;display:grid;place-items:center;padding:74px max(5vw,16px) 70px;position:relative}
-.fc.tall{height:auto;min-height:100%}
+.fc{flex:0 0 100%;width:100%;height:100%;scroll-snap-align:start;scroll-snap-stop:always;display:grid;align-items:safe center;justify-items:center;padding:74px max(5vw,16px) 70px;position:relative;overflow-x:hidden;overflow-y:auto;overscroll-behavior:contain}
+.fc.tall{align-items:start}
 .c0{background:light-dark(#ffd84d,#3d3210)}.c1{background:light-dark(#ffb199,#3f1f17)}.c2{background:light-dark(#9fd9ff,#122c3d)}.c3{background:light-dark(#c9b8ff,#251d40)}.c4{background:light-dark(#a8e9c0,#14301f)}
 .fi{width:100%;max-width:560px;text-align:center}
 .tag{display:inline-block;font:700 13px "Golos Text",sans-serif;background:var(--ink);color:var(--bg);border-radius:99px;padding:4px 12px;margin-bottom:12px}
@@ -388,14 +388,14 @@ function cardHTML(c){
     <div class="vlist">${x.vs.map(v=>`<div class="vrow"><b class="tw">${vHTML(v)}</b> = ${esc(v.ru)}${v.glued?'<span class="glue">учить целиком</span>':""}<div class="l">+ ${esc(v.root)} (${esc(v.rootRu)}) → ${esc(v.logic)}</div></div>`).join("")}</div>
     <div class="sub tw" style="margin-top:12px">${sent(ex,0,"ok").html}</div>
     <div class="small" style="margin-top:4px">${esc(x.grp==="Неотделяемые"?RULEI:"Отделяемая: в обычной фразе приставка улетает в конец.")}</div>
-    <button class="say">🔊</button><div style="margin-top:10px"><button class="next know" data-knowc="1">✅ Знаю 100%</button></div><div class="small" style="margin-top:10px">листай вверх ↑, дальше будут вопросы вперемешку</div></div>`}
+    <button class="say">🔊</button><div style="margin-top:10px"><button class="next know" data-knowc="1">✅ Знаю 100%</button></div><div class="small" style="margin-top:10px">смахни влево ←, дальше будут вопросы вперемешку</div></div>`}
   if(c.k==="core1"){const x=c.x,v=c.v,ov=x.opp?PM[x.opp]:null,n=PX.filter(y=>keyOf(y)).findIndex(y=>y===x)+1;
     return `<div class="fi"><span class="tag">твой глагол ${n} из 24 · новая приставка</span><div class="emo">${x.emo}</div><div class="big"><span class="p">${esc(x.p)}-</span></div><div class="mean">= ${esc(x.m)}</div>
     ${ov?`<div class="opp">↔ ${esc(ov.p)}- (${esc(ov.m)})</div>`:""}
     <div class="vlist"><div class="vrow"><b class="tw">${vHTML(v)}</b> = ${esc(v.ru)}${v.glued?'<span class="glue">учить целиком</span>':""}<div class="l">+ ${esc(v.root)} (${esc(v.rootRu)}) → ${esc(v.logic)}</div></div></div>
     <div class="sub tw" style="margin-top:12px">${sent(v,0,"ok").html}</div>
     <div class="small" style="margin-top:4px">Отделяемая: в обычной фразе приставка улетает в конец.</div>
-    <button class="say">🔊</button><div style="margin-top:10px"><button class="next know" data-knowc="1">✅ Знаю 100%</button></div><div class="small" style="margin-top:10px">листай вверх ↑, дальше будут вопросы вперемешку</div></div>`}
+    <button class="say">🔊</button><div style="margin-top:10px"><button class="next know" data-knowc="1">✅ Знаю 100%</button></div><div class="small" style="margin-top:10px">смахни влево ←, дальше будут вопросы вперемешку</div></div>`}
   if(c.k==="more"){const x=c.x,k=keyOf(x),vs=x.vs.filter(v=>v!==k);
     return `<div class="fi"><span class="tag">ещё глаголы с приставкой</span><div class="emo">${x.emo}</div><div class="big"><span class="p">${esc(x.p)}-</span></div><div class="mean">= ${esc(x.m)}</div>
     <div class="small" style="margin-top:6px">Ты уже знаешь: <b class="tw">${vHTML(k)}</b> = ${esc(k.ru)}. Та же логика:</div>
@@ -424,7 +424,7 @@ function sayText(c){
 const feed=$("#feed");
 function add(){const c=nextCard(),el=document.createElement("section");el.className="fc c"+(col++%5)+(c.k==="core"||c.k==="core1"||c.k==="more"||c.k==="pair"||c.k==="fam"?" tall":"");el._c=c;el.innerHTML=cardHTML(c);feed.appendChild(el);io.observe(el);return el}
 function remember(id){if(!id)return;recent.push(id);if(recent.length>3)recent.shift();lastPre=id.startsWith("P:")?id.slice(2):VM[id].pre}
-const io=new IntersectionObserver(es=>es.forEach(e=>{if(!e.isIntersecting||(e.intersectionRatio<.55&&e.intersectionRect.height<feed.clientHeight*.5))return;const el=e.target;
+const io=new IntersectionObserver(es=>es.forEach(e=>{if(!e.isIntersecting||(e.intersectionRatio<.55&&e.intersectionRect.width<feed.clientWidth*.5))return;const el=e.target;
   if(el._seen)return;el._seen=1;const c=el._c;
   if(c.k!=="q"&&!el.nextElementSibling)add();
   if(c.k!=="q"&&S.snd&&gest)setTimeout(()=>say(sayText(c)),300);
@@ -483,7 +483,7 @@ function say(t,fromTap){
     speechSynthesis.resume();speechSynthesis.speak(u);
     if(fromTap&&!wsOk)setTimeout(()=>{if(!st&&!speechSynthesis.speaking)toast(HELP)},2500)},60)}catch(e){if(fromTap)toast(HELP)}
 }
-document.addEventListener("keydown",e=>{if($("#ref").classList.contains("on"))return;const h=feed.clientHeight;if(e.key==="ArrowDown"){e.preventDefault();feed.scrollBy({top:h,behavior:"smooth"})}if(e.key==="ArrowUp"){e.preventDefault();feed.scrollBy({top:-h,behavior:"smooth"})}});
+document.addEventListener("keydown",e=>{if($("#ref").classList.contains("on"))return;if(/^(INPUT|TEXTAREA)$/.test(e.target.tagName))return;const h=feed.clientWidth;if(e.key==="ArrowRight"||e.key==="ArrowDown"){e.preventDefault();feed.scrollBy({left:h,behavior:"smooth"})}if(e.key==="ArrowLeft"||e.key==="ArrowUp"){e.preventDefault();feed.scrollBy({left:-h,behavior:"smooth"})}});
 
 
 window.__T={V,PX,sent,makeQuiz};

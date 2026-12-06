@@ -1,15 +1,15 @@
-// Лента «как Reels»: одна карточка на экран, листаешь вверх — следующая.
+// Лента как в Quizlet: одна карточка на экран, смахни влево — следующая, вправо — прошлые карточки.
 // reel(stage, {render(sec), leave(), shown(sec)}) -> {start, next, redraw, sec}
 (function () {
   var css = document.createElement("style");
   css.textContent =
-    "html,body{overscroll-behavior-y:none}" +
-    "#stage.reel{position:fixed;left:0;right:0;bottom:0;top:120px;display:block;min-height:0;padding:0;margin:0;overflow-y:auto;overflow-x:hidden;" +
-    "scroll-snap-type:y mandatory;overscroll-behavior:contain;overflow-anchor:none;-webkit-overflow-scrolling:touch}" +
-    "#stage.reel>.sl{box-sizing:border-box;min-height:100%;scroll-snap-align:start;scroll-snap-stop:always;display:grid;place-items:start center;padding:12px max(4vw,14px) 84px}" +
-    "#stage.reel>.sl.nx{place-items:center;opacity:.55}" +
+    "html,body{overscroll-behavior:none}" +
+    "#stage.reel{position:fixed;left:0;right:0;bottom:0;top:120px;display:block;min-height:0;padding:0;margin:0;display:flex!important;overflow-x:auto;overflow-y:hidden;" +
+    "scroll-snap-type:x mandatory;overscroll-behavior:contain;overflow-anchor:none;-webkit-overflow-scrolling:touch;scrollbar-width:none}#stage.reel::-webkit-scrollbar{display:none}" +
+    "#stage.reel>.sl{box-sizing:border-box;flex:0 0 100%;width:100%;height:100%;overflow-y:auto;overflow-x:hidden;overscroll-behavior:contain;scroll-snap-align:start;scroll-snap-stop:always;display:grid;align-content:start;justify-items:center;padding:12px max(4vw,14px) 84px}" +
+    "#stage.reel>.sl.nx{align-content:center;opacity:.55}#stage.reel>.sl>.cd{transition:transform .25s}" +
     ".nxh{font:600 15px/1.4 system-ui,sans-serif;text-align:center}.nxh b{display:block;font-size:42px;animation:nxu 1.2s ease-in-out infinite}" +
-    "@keyframes nxu{50%{transform:translateY(-10px)}}" +
+    "@keyframes nxu{50%{transform:translateX(-12px)}}" +
     "#stage.reel>.sl.past{position:relative}#stage.reel>.sl.past .cd{animation:none}" +
     "#stage.reel>.sl.past button:not([data-say]):not(.opt):not(.star){opacity:.35}" +
     ".pastb{position:sticky;top:6px;z-index:3;justify-self:center;margin-bottom:6px;font:600 12px/1 system-ui,sans-serif;background:rgba(0,0,0,.6);color:#fff;border-radius:99px;padding:6px 10px}" +
@@ -42,7 +42,7 @@
     }
     function sentinel() {
       nx = mk("nx");
-      nx.innerHTML = '<div class="nxh"><b>⬆</b>следующая карточка</div>';
+      nx.innerHTML = '<div class="nxh"><b>⬅</b>следующая карточка</div>';
       stage.appendChild(nx);
     }
     function shown() {
@@ -54,7 +54,7 @@
       stage.appendChild(cur);
       o.render(cur);
       sentinel();
-      stage.scrollTop = 0;
+      stage.scrollLeft = 0;
       fit();
       shown();
     }
@@ -74,20 +74,20 @@
         shown();
       } finally { busy = false }
     }
-    // прошлые карточки остаются выше: можно пролистать назад и посмотреть (только просмотр)
+    // прошлые карточки остаются слева: можно смахнуть вправо и посмотреть (только просмотр)
     var KEEP = 3;
     function retire(sec) {
       sec.classList.add("past");
       sec.querySelectorAll("[id]").forEach(function (e) { e.removeAttribute("id") });
       sec.querySelectorAll("input,textarea").forEach(function (e) { e.readOnly = true; e.tabIndex = -1 });
-      var b = document.createElement("div"); b.className = "pastb"; b.textContent = "↩ прошлая карточка · листай вниз ↓";
+      var b = document.createElement("div"); b.className = "pastb"; b.textContent = "↩ прошлая карточка · смахни влево ←";
       sec.insertBefore(b, sec.firstChild);
     }
     function trim() {
       var p = EQA.call(stage, ".sl.past");
       var cut = false;
       for (var i = 0; i < p.length - KEEP; i++) { p[i].remove(); cut = true }
-      if (cut && cur) stage.scrollTop = cur.offsetTop;
+      if (cut && cur) stage.scrollLeft = cur.offsetLeft;
     }
     stage.addEventListener("click", function (e) {
       var p = e.target.closest && e.target.closest(".sl.past");
@@ -100,7 +100,7 @@
     stage.addEventListener("keydown", function (e) { if (e.target.closest && e.target.closest(".sl.past")) { e.stopPropagation(); e.preventDefault() } }, true);
     function settled() {
       if (!nx || busy) return;
-      if (stage.scrollTop >= nx.offsetTop - 4) advance();
+      if (stage.scrollLeft >= nx.offsetLeft - 4) advance();
     }
     var tmr = 0;
     if ("onscrollend" in window) stage.addEventListener("scrollend", settled);
@@ -109,20 +109,25 @@
       tmr = setTimeout(settled, "onscrollend" in window ? 400 : 140);
     }, { passive: true });
 
+    addEventListener("keydown", function (e) {
+      var t = e.target; if (t && /^(INPUT|TEXTAREA)$/.test(t.tagName)) return;
+      if (e.key === "ArrowRight") { e.preventDefault(); R.next() }
+      else if (e.key === "ArrowLeft") { e.preventDefault(); stage.scrollBy({ left: -stage.clientWidth, behavior: "smooth" }) }
+    });
     var R = {
       start: fresh,
       redraw: function () {
         if (!cur) return fresh();
         cur.innerHTML = "";
         o.render(cur);
-        stage.scrollTo({ top: cur.offsetTop });
+        stage.scrollTo({ left: cur.offsetLeft });
         shown();
       },
       next: function () {
         if (!nx) return fresh();
         if (window.__REEL_INSTANT) return advance();
-        if (Math.abs(stage.scrollTop - nx.offsetTop) < 3) return advance();
-        stage.scrollTo({ top: nx.offsetTop, behavior: "smooth" });
+        if (Math.abs(stage.scrollLeft - nx.offsetLeft) < 3) return advance();
+        stage.scrollTo({ left: nx.offsetLeft, behavior: "smooth" });
         setTimeout(settled, 900);
       },
       get sec() { return cur }

@@ -76,6 +76,7 @@ button.g-der,button.g-die,button.g-das{color:#fff}button.g-der{background:#1f63d
 </style>
 
 <style>
+.flip.flp{animation:flp .4s ease-in-out}@keyframes flp{50%{transform:perspective(700px) rotateY(90deg)}}
 .flip{cursor:pointer;min-height:180px;display:grid;place-items:center;border-radius:18px;background:rgba(255,255,255,.4);padding:16px;margin-top:10px}
 .flip .back{margin-top:10px}.fhint{font-size:13px;opacity:.65;margin-top:8px}
 .opts.blur .opt{filter:blur(7px)}.rec{font-size:13px;opacity:.7;margin-top:8px}
@@ -259,7 +260,7 @@ function check(){const i=$("#ans");if(!i)return;
   done(r.ok,r.ok?r.msg:`Ты написал: <s>${esc(i.value)}</s>${r.msg?"<br>"+r.msg:""}`)}
 stage.addEventListener("click",e=>{const t=e.target;
   const sy=t.closest("[data-say]");if(sy){say(sy.dataset.say);return}
-  const fl=t.closest("[data-flip]");if(fl){const b=fl.querySelector(".back"),f=fl.querySelector(".front");const on=b.hidden;b.hidden=!on;f.hidden=on;if(on)say(speakOf(C.w));return}
+  const fl=t.closest("[data-flip]");if(fl){if(fl._busy)return;fl._busy=1;const b=fl.querySelector(".back"),f=fl.querySelector(".front");const on=b.hidden;fl.classList.remove("flp");void fl.offsetWidth;fl.classList.add("flp");setTimeout(()=>{b.hidden=!on;f.hidden=on},190);setTimeout(()=>{fl._busy=0;fl.classList.remove("flp")},420);if(on)say(speakOf(C.w));return}
   if(t.closest("[data-next]")){show();return}
   const sb=t.closest("[data-set]");if(sb){startSet(+sb.dataset.set);show();return}
   const a=t.closest("[data-act]");if(a){const k=a.dataset.act;if(k==="cont")cont();else if(k==="mix")startMix();else if(k==="rev")startRev(dueIds(),S.q&&S.q.si);else if(k==="home"){goHome=true}show();return}

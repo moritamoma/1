@@ -339,9 +339,6 @@ const favIds=fid=>fid.startsWith("V:")?itemsOf(VM[fid.slice(2)]):[fid];
 const favOn=fid=>favIds(fid).every(id=>S.fav[id]);
 function toggleFav(fid){const on=favOn(fid);favIds(fid).forEach(id=>{if(on)delete S.fav[id];else S.fav[id]=1});save();bar()}
 function skip(){show()}
-{let x0=null,y0=0;stage.addEventListener("touchstart",e=>{const t=e.touches[0];x0=t.clientX;y0=t.clientY},{passive:true});
- stage.addEventListener("touchend",e=>{if(x0==null)return;const t=e.changedTouches[0],dx=t.clientX-x0,dy=t.clientY-y0;x0=null;
-   if(dx<-70&&Math.abs(dy)<60&&!(e.target.closest&&e.target.closest(".tiles,input")))skip()},{passive:true});}
 stage.addEventListener("click",e=>{
   {const t=e.target;const fv=t.closest("[data-fav]");if(fv){toggleFav(fv.dataset.fav);fv.textContent=favOn(fv.dataset.fav)?"⭐":"☆";return}
    if(t.closest("[data-skip]")){skip();return}
